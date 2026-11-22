@@ -1,0 +1,178 @@
+# holdem-core
+
+**Fast, zero-dependency Texas Hold'em toolkit for TypeScript and JavaScript.**
+Card parsing, unbiased shuffling, 5–7 card hand evaluation, exact equity and side-pot settlement — verified exhaustively.
+
+[![CI](https://github.com/holdemforge/holdem-core/actions/workflows/ci.yml/badge.svg)](https://github.com/holdemforge/holdem-core/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/holdem-core.svg)](https://www.npmjs.com/package/holdem-core)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+![types](https://img.shields.io/badge/types-included-blue.svg)
+
+[中文说明](README.zh-CN.md)
+
+```ts
+import { parseCards, evaluateHand, calculateEquity, settlePots } from 'holdem-core';
+
+evaluateHand(parseCards('Kh Kd Ks Tc Td 2s 3h')).description;
+// → "Full House, Kings full of Tens"
+
+calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]).players[0].equity;
+// → 0.812555… (exact, all 1,712,304 runouts in ~75 ms)
+
+settlePots(
+  [{ id: 'alice', amount: 50 }, { id: 'bob', amount: 100 }, { id: 'carol', amount: 100 }],
+  { scores: { alice: 900, bob: 500, carol: 700 } },
+).payouts;
+// → { alice: 150, bob: 0, carol: 100 }   (main pot to Alice, side pot to Carol)
+```
+
+## Why holdem-core
+
+- **Correct, and proven.** Every one of the **133,784,560** seven-card hands is evaluated in CI and matches the published category totals. 1,000,000 random hands and 1,000,000 showdowns agree with [pokersolver](https://www.npmjs.com/package/pokersolver) with zero mismatches.
+- **Fast.** About **20 million** 7-card evaluations per second on one core — no 21-combination loop, no allocations, no giant lookup files (≈ 24 KB of tables built at load).
+- **Complete for real games.** Side pots, folded chips, uncalled bets and odd-chip rules are handled; every settlement is checked to be zero-sum.
+- **Safe defaults.** Shuffles use `crypto.getRandomValues` with rejection sampling — no modulo bias. A seeded generator is available for tests and replays.
+- **Small and typed.** Zero runtime dependencies, ESM + CommonJS, full `.d.ts`. Tested on Node 20, 22 and 24; uses only standard Web APIs, so it also runs in modern browsers.
+
+## Install
+
+```sh
+npm install holdem-core
+```
+
+## Usage
+
+### Cards
+
+Cards are plain integers `0..51` (`rank * 4 + suit`) so hot loops stay allocation-free. Parse and format at the edges:
+
+```ts
+import { parseCard, parseCards, formatCards, rankOf, suitOf } from 'holdem-core';
+
+parseCards('As Kd 10h Q♠');      // accepts "T" or "10", any case, suit letters or symbols
+formatCards(parseCards('askd')); // "As Kd"
+rankOf(parseCard('Td'));         // 8  (0 = deuce … 12 = ace)
+suitOf(parseCard('Td'));         // 1  (clubs, diamonds, hearts, spades)
+```
+
+### Shuffling and dealing
+
+```ts
+import { Deck, createSeededRandom } from 'holdem-core';
+
+const deck = new Deck();                 // cryptographically secure shuffle
+const [a, b] = [deck.deal(2), deck.deal(2)];
+const flop = deck.deal(3);
+
+const replay = new Deck(createSeededRandom('hand #1042')); // reproducible order — tests and replays only
+```
+
+`shuffle(array, random?)` and `shuffled(array, random?)` work on any array.
+
+### Evaluating hands
+
+```ts
+import { scoreHand, evaluateHand, compareHands, winners, formatCards } from 'holdem-core';
+
+const board = parseCards('Ah Kh 7c 2d 9s');
+const alice = scoreHand([...parseCards('Qh Jh'), ...board]); // fast path: a comparable integer
+const bob = scoreHand([...parseCards('As 9c'), ...board]);
+winners([alice, bob]);                                       // [1]  — Bob's two pair wins
+
+const r = evaluateHand(parseCards('As 2s 3s 4s 5s Kd Qc'));
+r.name;                // "Straight Flush"
+r.description;         // "Straight Flush, Five-high"
+formatCards(r.cards);  // "5s 4s 3s 2s As"
+```
+
+A `HandScore` is `category << 20 | five 4-bit ranks`: higher wins, equal splits, and there are exactly 7,462 distinct values.
+
+### Equity
+
+```ts
+import { calculateEquity, parseCards, createSeededRandom } from 'holdem-core';
+
+calculateEquity([parseCards('Ah Kh'), parseCards('Qs Qd'), parseCards('7c 8c')], {
+  board: parseCards('Qh 9h 6c'),
+});
+// → { exact: true, runouts: 903, players: [{ equity, win, tie }, …] }
+
+// Too many runouts to enumerate? It switches to Monte Carlo automatically:
+calculateEquity(hands, { iterations: 500_000, random: createSeededRandom(1) });
+```
+
+Options: `board`, `dead`, `exactLimit` (default 2,000,000 runouts — heads-up and 3-way preflop are exact), `iterations`, `random`.
+
+### Side pots and settlement
+
+```ts
+import { buildPots, settlePots } from 'holdem-core';
+
+buildPots([
+  { id: 'short', amount: 30 },
+  { id: 'mid', amount: 80 },
+  { id: 'big', amount: 200 },
+  { id: 'folded', amount: 20, folded: true },
+]);
+// → [ { amount: 110, eligible: ['short','mid','big'] },
+//     { amount: 100, eligible: ['mid','big'] },
+//     { amount: 120, eligible: ['big'] } ]          ← uncalled chips go back to "big"
+
+settlePots(contributions, {
+  scores: { short: s1, mid: s2, big: s3 },  // e.g. scoreHand(...) of each live hand
+  oddChipOrder: ['mid', 'big', 'short'],     // seats starting left of the button
+});
+// → { pots: [...winners, shares], payouts, net }   — net always sums to 0
+```
+
+Amounts are integers in your smallest unit. Players alone in a pot need no score.
+
+## Verification and benchmarks
+
+```sh
+npm test                    # unit + property tests, includes all 2,598,960 five-card hands
+npm run verify:exhaustive   # all 133,784,560 seven-card hands
+npm run verify:crosscheck   # 1,000,000 hands + 1,000,000 showdowns vs pokersolver
+npm run bench
+```
+
+Results on Node 24, Apple M5:
+
+| | |
+|---|---|
+| Seven-card hands evaluated exhaustively | 133,784,560 in 2.8 s — all category totals and the 4,824 distinct values match |
+| Cross-check vs pokersolver | 0 mismatches in 1,000,000 categories and 1,000,000 showdowns |
+| `scoreHand`, 7 cards | ~20,000,000 hands/s (pokersolver: ~120,000 hands/s, ~166× slower) |
+| AA vs KK preflop, exact | 1,712,304 runouts in 74 ms — equity 81.2555%, identical to a pokersolver brute force |
+| Test coverage | 100% lines and functions |
+
+## API
+
+| Area | Exports |
+|---|---|
+| Cards | `Card`, `parseCard`, `parseCards`, `formatCard`, `formatCards`, `makeCard`, `rankOf`, `suitOf`, `rankName`, `isCard`, `assertDistinctCards`, `RANKS`, `SUITS` |
+| Randomness | `RandomSource`, `secureRandom`, `createSecureRandom`, `createSeededRandom` |
+| Deck | `Deck`, `createDeck`, `shuffle`, `shuffled` |
+| Evaluation | `scoreHand`, `evaluateHand`, `compareHands`, `compareScores`, `winners`, `categoryOf`, `handName`, `describeScore`, `HandCategory`, `HandScore`, `HandResult` |
+| Equity | `calculateEquity`, `EquityOptions`, `EquityResult`, `PlayerEquity` |
+| Pots | `buildPots`, `settlePots`, `Contribution`, `Pot`, `SettledPot`, `Settlement`, `SettleOptions` |
+| Errors | `HoldemError` with a `code` (`INVALID_CARD`, `DUPLICATE_CARD`, `INVALID_HAND_SIZE`, …) |
+
+Exports carry TSDoc comments, so your editor shows the details inline.
+
+## Roadmap
+
+- Hand-range notation (`QQ+`, `AKs`, `T9s-65s`) for range-vs-range equity
+- Omaha (4 and 5 cards) evaluation
+- Run-it-twice settlement helpers
+
+Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Need a complete poker platform?
+
+holdem-core is maintained by **HoldemForge**, who also builds a complete, self-hosted Texas Hold'em club platform: multiplayer tables, clubs, admin panels and one-command Docker deployment, for entertainment play (no real-money features). See [github.com/holdemforge](https://github.com/holdemforge).
+
+## License
+
+[MIT](LICENSE) © HoldemForge

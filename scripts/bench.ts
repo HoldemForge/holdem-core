@@ -1,0 +1,43 @@
+/**
+ * Throughput benchmark. Run: `npm run bench`.
+ * Uses a fixed seed so every run evaluates the same hands.
+ */
+import os from 'node:os';
+import pokersolver from 'pokersolver';
+import { Deck, calculateEquity, createSeededRandom, evaluateHand, formatCard, parseCards, scoreHand } from '../src/index.js';
+
+const { Hand } = pokersolver;
+const random = createSeededRandom('bench');
+const hands = Array.from({ length: 1_000_000 }, () => new Deck(random).deal(7));
+
+function measure(label: string, count: number, fn: () => void): number {
+  fn(); // warm-up
+  const started = performance.now();
+  fn();
+  const ms = performance.now() - started;
+  const rate = (count / ms) * 1000;
+  console.log(`  ${label.padEnd(44)} ${Math.round(rate).toLocaleString('en-US').padStart(12)} hands/s`);
+  return rate;
+}
+
+console.log(`Node ${process.version}, ${os.cpus()[0]?.model ?? 'unknown CPU'}`);
+let sink = 0;
+const ours = measure('holdem-core scoreHand (7 cards)', hands.length, () => {
+  for (const h of hands) sink ^= scoreHand(h);
+});
+measure('holdem-core evaluateHand (7 cards, with details)', 200_000, () => {
+  for (let i = 0; i < 200_000; i++) sink ^= evaluateHand(hands[i]!).score;
+});
+const strings = hands.slice(0, 50_000).map((h) => h.map(formatCard));
+const theirs = measure('pokersolver Hand.solve (7 cards)', strings.length, () => {
+  for (const h of strings) sink ^= Hand.solve(h).rank;
+});
+console.log(`  scoreHand is ${(ours / theirs).toFixed(0)}× faster than pokersolver`);
+
+let started = performance.now();
+const aa = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]);
+console.log(`  AA vs KK preflop, exact (${aa.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms, AA equity ${(aa.players[0]!.equity * 100).toFixed(2)}%`);
+started = performance.now();
+const three = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc'), parseCards('7s 8s')]);
+console.log(`  3-way preflop, exact (${three.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms`);
+if (sink === 0.5) console.log(sink);
