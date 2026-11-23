@@ -15,7 +15,7 @@
     "typescript"
   ],
   "license": "MIT",
-  "author": "HoldemForge",
+  "author": "HoldemForge <hello@holdemforge.com> (https://holdemforge.com)",
   "homepage": "https://github.com/holdemforge/holdem-core#readme",
   "repository": {
     "type": "git",

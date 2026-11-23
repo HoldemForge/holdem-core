@@ -171,7 +171,9 @@ Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Need a complete poker platform?
 
-holdem-core is maintained by **HoldemForge**, who also builds a complete, self-hosted Texas Hold'em club platform: multiplayer tables, clubs, admin panels and one-command Docker deployment, for entertainment play (no real-money features). See [github.com/holdemforge](https://github.com/holdemforge).
+holdem-core is maintained by **HoldemForge**, who also builds a complete, self-hosted Texas Hold'em club platform: multiplayer tables, clubs, admin panels and one-command Docker deployment, for entertainment play (no real-money features). See [holdemforge.com](https://holdemforge.com).
+
+Contact: [hello@holdemforge.com](mailto:hello@holdemforge.com) · Telegram [@holdemforge](https://t.me/holdemforge)
 
 ## License
 

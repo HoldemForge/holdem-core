@@ -66,7 +66,9 @@ Node 24、Apple M5 上的结果：
 
 ## 需要完整的德州扑克平台？
 
-holdem-core 由 **HoldemForge** 维护。HoldemForge 也提供可自行部署的德州扑克俱乐部平台：多人牌桌、俱乐部、管理后台、Docker 一键部署，面向娱乐玩法（没有任何真钱功能）。详见 [github.com/holdemforge](https://github.com/holdemforge)。
+holdem-core 由 **HoldemForge** 维护。HoldemForge 也提供可自行部署的德州扑克俱乐部平台：多人牌桌、俱乐部、管理后台、Docker 一键部署，面向娱乐玩法（没有任何真钱功能）。详见 [holdemforge.com](https://holdemforge.com)。
+
+联系：[hello@holdemforge.com](mailto:hello@holdemforge.com) · Telegram [@holdemforge](https://t.me/holdemforge)
 
 ## 许可
 

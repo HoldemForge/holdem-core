@@ -8,4 +8,5 @@
 ## Reporting a vulnerability
 
 Please do not open a public issue for security problems. Report them privately through GitHub's
-"Report a vulnerability" button on this repository.
+"Report a vulnerability" button on this repository, or by email to
+[hello@holdemforge.com](mailto:hello@holdemforge.com).
