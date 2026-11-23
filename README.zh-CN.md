@@ -1,7 +1,7 @@
 # holdem-core
 
 **快速、零依赖的德州扑克工具库（TypeScript / JavaScript）。**
-牌的解析、无偏洗牌、5–7 张牌型判断、精确胜率、边池结算——并且做了穷举验证。
+提供牌面解析、无偏洗牌、5–7 张牌型判断、精确胜率和边池结算，全部经过穷举验证。
 
 [English](README.md)
 
@@ -23,11 +23,11 @@ settlePots(
 
 ## 特点
 
-- **结果对，而且有证明。** CI 里穷举全部 **133,784,560** 种七张牌组合，各牌型数量与公认的组合数学结果完全一致；随机 100 万手牌、100 万次摊牌比大小，与 [pokersolver](https://www.npmjs.com/package/pokersolver) 结果 0 处不一致。
-- **快。** 单核每秒约 **2000 万** 次七张牌判断；不枚举 21 种组合、不分配内存、不需要几十 MB 的查找表（启动时生成约 24 KB）。
-- **够真实牌局用。** 边池、弃牌玩家的筹码、没人跟的下注退回、平分时的零头规则都处理了；每次结算都校验「所有人输赢合计为 0」。
-- **默认安全。** 洗牌用 `crypto.getRandomValues` + 拒绝采样，没有取模偏差；另有可固定种子的随机源，给测试和回放用。
-- **小而带类型。** 零运行依赖，同时提供 ESM 和 CommonJS，自带类型声明；在 Node 20 / 22 / 24 上测试，只用标准 Web API，也能在现代浏览器里运行。
+- **结果可验证。** 持续集成中穷举全部 **133,784,560** 种七张牌组合，各牌型数量与理论值完全一致；随机抽取 100 万手牌和 100 万次摊牌，与 [pokersolver](https://www.npmjs.com/package/pokersolver) 对比，结果零差异。
+- **速度快。** 单核每秒约 **2000 万** 次七张牌判断：无需枚举 21 种组合，计算过程零内存分配，也不依赖几十 MB 的查找表（启动时仅生成约 24 KB）。
+- **覆盖真实牌局。** 边池、弃牌玩家已投入的筹码、无人跟注时的退还、平分时的零头分配都已处理；每次结算都会校验所有人输赢合计为零。
+- **默认安全。** 洗牌使用 `crypto.getRandomValues` 加拒绝采样，没有取模偏差；另提供可固定种子的随机源，供测试和回放使用。
+- **轻量，自带类型。** 零运行时依赖，同时提供 ESM 和 CommonJS 两种格式，附完整类型声明；已在 Node 20 / 22 / 24 上测试，只用标准 Web API，在现代浏览器中也能直接运行。
 
 ## 安装
 
@@ -66,7 +66,7 @@ Node 24、Apple M5 上的结果：
 
 ## 需要完整的德州扑克平台？
 
-holdem-core 由 **HoldemForge** 维护。HoldemForge 也提供可自行部署的德州扑克俱乐部平台：多人牌桌、俱乐部、管理后台、Docker 一键部署，面向娱乐玩法（没有任何真钱功能）。详见 [holdemforge.com](https://holdemforge.com)。
+holdem-core 由 **HoldemForge** 维护。我们还提供可自主部署的德州扑克俱乐部平台，包含多人牌桌、俱乐部、管理后台和 Docker 一键部署，仅限娱乐玩法，不含任何真钱功能。详见 [holdemforge.com](https://holdemforge.com)。
 
 联系：[hello@holdemforge.com](mailto:hello@holdemforge.com) · Telegram [@holdemforge](https://t.me/holdemforge)
 
