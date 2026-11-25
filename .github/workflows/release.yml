@@ -55,5 +55,8 @@ jobs:
       - name: Cross-check 100,000 hands against pokersolver
         run: npm run verify:crosscheck -- 100000
 
+      - name: Short Deck — all 5- and 7-card hands + 100,000 showdowns vs a naive reference
+        run: npm run verify:short-deck -- 100000
+
       - name: Stage on npm (approve on npmjs.com to publish)
         run: npm stage publish --provenance
