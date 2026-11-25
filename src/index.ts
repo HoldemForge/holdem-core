@@ -15,16 +15,19 @@ export {
   assertDistinctCards,
 } from './card.js';
 export { type RandomSource, secureRandom, createSecureRandom, createSeededRandom } from './random.js';
-export { createDeck, shuffle, shuffled, Deck } from './deck.js';
+export { createDeck, createShortDeck, shuffle, shuffled, Deck, ShortDeck } from './deck.js';
 export {
   HandCategory,
   type HandScore,
   type HandResult,
   scoreHand,
+  scoreShortDeckHand,
   evaluateHand,
+  evaluateShortDeckHand,
   categoryOf,
   compareScores,
   compareHands,
+  compareShortDeckHands,
   winners,
   handName,
   describeScore,

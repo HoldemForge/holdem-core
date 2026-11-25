@@ -61,6 +61,7 @@
     "coverage": "vitest run --coverage",
     "verify:exhaustive": "tsx scripts/verify-exhaustive.ts",
     "verify:crosscheck": "tsx scripts/crosscheck.ts",
+    "verify:short-deck": "tsx scripts/verify-short-deck.ts",
     "bench": "tsx scripts/bench.ts",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },

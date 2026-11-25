@@ -5,6 +5,7 @@ export type HoldemErrorCode =
   | 'INVALID_HAND_SIZE'
   | 'INVALID_ARGUMENT'
   | 'INVALID_RANGE'
+  | 'CARD_NOT_IN_DECK'
   | 'NOT_ENOUGH_CARDS'
   | 'MISSING_SCORE'
   | 'NO_SECURE_RANDOM';

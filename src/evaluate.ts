@@ -1,4 +1,4 @@
-import { formatCard, isCard, rankName, type Card } from './card.js';
+import { assertShortDeckCards, formatCard, isCard, rankName, type Card } from './card.js';
 import { HoldemError } from './errors.js';
 
 /** Hand categories from weakest to strongest. The numeric value is the category part of a {@link HandScore}. */
@@ -24,6 +24,11 @@ const CATEGORY_NAMES = [
  *
  * Layout: `category << 20 | r1 << 16 | r2 << 12 | r3 << 8 | r4 << 4 | r5`, where `r1..r5` are the
  * ranks that decide the hand in order of importance. There are exactly 7,462 distinct values.
+ *
+ * Short-deck scores ({@link scoreShortDeckHand}) add a strength tier in bits 24–27 that puts the
+ * flush above the full house. They are all larger than any Hold'em score, so only compare scores
+ * from the same game; {@link categoryOf}, {@link handName} and {@link describeScore} read both.
+ * There are exactly 1,404 distinct short-deck values.
  */
 export type HandScore = number;
 
@@ -53,6 +58,38 @@ for (let m = 0; m < MASKS; m++) {
   if (high < 0 && (m & WHEEL) === WHEEL) high = 3; // five-high straight
   STRAIGHT_HIGH[m] = high;
 }
+
+// Short deck (6+ Hold'em): no 2–5, so the lowest straight is A-6-7-8-9 (nine-high).
+const SHORT_STRAIGHT_HIGH = new Int8Array(MASKS);
+const SHORT_WHEEL = (1 << 12) | (0b1111 << 4); // A-6-7-8-9
+/** Ranks 2–5 in a rank mask: none of them exist in the short deck. */
+const LOW_RANKS = 0b1111;
+for (let m = 0; m < MASKS; m++) {
+  let high = -1;
+  for (let top = 12; top >= 8; top--) {
+    const run = 0b11111 << (top - 4);
+    if ((m & run) === run) {
+      high = top;
+      break;
+    }
+  }
+  if (high < 0 && (m & SHORT_WHEEL) === SHORT_WHEEL) high = 7; // nine-high straight, the ace plays low
+  SHORT_STRAIGHT_HIGH[m] = high;
+}
+
+/** Short-deck score prefix: strength tier in bits 24–27, then the usual category in bits 20–23. */
+const tier = (strength: number, category: HandCategory): number => (strength << 24) | (category << 20);
+const SD_HIGH_CARD = tier(1, HandCategory.HighCard);
+const SD_PAIR = tier(2, HandCategory.Pair);
+const SD_TWO_PAIR = tier(3, HandCategory.TwoPair);
+const SD_TRIPS = tier(4, HandCategory.ThreeOfAKind);
+const SD_STRAIGHT = tier(5, HandCategory.Straight);
+const SD_FULL_HOUSE = tier(6, HandCategory.FullHouse);
+const SD_FLUSH = tier(7, HandCategory.Flush); // a flush beats a full house in the short deck
+const SD_QUADS = tier(8, HandCategory.FourOfAKind);
+const SD_STRAIGHT_FLUSH = tier(9, HandCategory.StraightFlush);
+/** Every short-deck score is at least this; every Hold'em score is below it. */
+const SHORT_DECK_SCORES = 1 << 24;
 
 /** Packs the highest `n` ranks of `mask` into consecutive 4-bit slots starting at bit `shift`. */
 function kickers(mask: number, n: number, shift: number): number {
@@ -111,6 +148,51 @@ function scoreMasks(c: number, d: number, h: number, s: number): HandScore {
   return kickers(m1, 5, 16);
 }
 
+/** Short-deck version of {@link scoreMasks}: nine-high A-6-7-8-9 straights, flush above full house. */
+function scoreShortMasks(c: number, d: number, h: number, s: number): HandScore {
+  const flush = BIT_COUNT[c]! >= 5 ? c : BIT_COUNT[d]! >= 5 ? d : BIT_COUNT[h]! >= 5 ? h : BIT_COUNT[s]! >= 5 ? s : 0;
+  if (flush) {
+    const sf = SHORT_STRAIGHT_HIGH[flush]!;
+    if (sf >= 0) return SD_STRAIGHT_FLUSH | (sf << 16);
+  }
+
+  const m1 = c | d | h | s;
+  const m4 = c & d & h & s;
+  const m3 = ((c & d) & (h | s)) | ((h & s) & (c | d));
+  const m2 = (c & d) | (c & h) | (c & s) | (d & h) | (d & s) | (h & s);
+
+  // Checked in short-deck order. With at most 7 cards a flush never shares a hand with four of a kind
+  // or a full house (either pair would need 8 cards): the score tiers are what rank a flush higher.
+  if (m4) {
+    const q = HIGH_BIT[m4]!;
+    return SD_QUADS | (q << 16) | kickers(m1 & ~(1 << q), 1, 12);
+  }
+  if (flush) return SD_FLUSH | kickers(flush, 5, 16);
+  if (m3) {
+    const t = HIGH_BIT[m3]!;
+    const pairs = m2 & ~(1 << t);
+    if (pairs) return SD_FULL_HOUSE | (t << 16) | (HIGH_BIT[pairs]! << 12);
+  }
+
+  const straight = SHORT_STRAIGHT_HIGH[m1]!;
+  if (straight >= 0) return SD_STRAIGHT | (straight << 16);
+
+  if (m3) {
+    const t = HIGH_BIT[m3]!;
+    return SD_TRIPS | (t << 16) | kickers(m1 & ~(1 << t), 2, 12);
+  }
+  if (BIT_COUNT[m2]! >= 2) {
+    const p1 = HIGH_BIT[m2]!;
+    const p2 = HIGH_BIT[m2 & ~(1 << p1)]!;
+    return SD_TWO_PAIR | (p1 << 16) | (p2 << 12) | kickers(m1 & ~(1 << p1) & ~(1 << p2), 1, 8);
+  }
+  if (m2) {
+    const p = HIGH_BIT[m2]!;
+    return SD_PAIR | (p << 16) | kickers(m1 & ~(1 << p), 3, 12);
+  }
+  return SD_HIGH_CARD | kickers(m1, 5, 16);
+}
+
 /**
  * Scores the best five-card hand among 5, 6 or 7 cards. Fast path: no allocation, no validation
  * beyond the card count — pass distinct, valid cards (see {@link assertDistinctCards}).
@@ -137,9 +219,46 @@ export function scoreHand(cards: ArrayLike<Card>): HandScore {
   return scoreMasks(c, d, h, s);
 }
 
-/** Category part of a score. */
+/**
+ * Scores the best five-card **short-deck** (6+ Hold'em) hand among 5, 6 or 7 cards from the
+ * 36-card deck (sixes through aces). A flush beats a full house, A-6-7-8-9 is the lowest straight
+ * (nine-high, below 6-7-8-9-T), and everything else ranks as in Texas Hold'em.
+ *
+ * Fast path like {@link scoreHand}: no allocation, no validation beyond the card count and the
+ * deck — pass distinct, valid cards. Compare the result only with other short-deck scores.
+ *
+ * ```ts
+ * scoreShortDeckHand(parseCards('Kh Qh 9h 7h 6h')) > scoreShortDeckHand(parseCards('As Ad Ac Ks Kd')) // true: flush beats full house
+ * ```
+ * @throws {HoldemError} `INVALID_HAND_SIZE` | `CARD_NOT_IN_DECK` (a 2, 3, 4 or 5)
+ */
+export function scoreShortDeckHand(cards: ArrayLike<Card>): HandScore {
+  const n = cards.length;
+  if (n < 5 || n > 7) throw new HoldemError('INVALID_HAND_SIZE', `Expected 5 to 7 cards, got ${n}`);
+  let c = 0, d = 0, h = 0, s = 0;
+  for (let i = 0; i < n; i++) {
+    const card = cards[i]!;
+    const bit = 1 << (card >> 2);
+    switch (card & 3) {
+      case 0: c |= bit; break;
+      case 1: d |= bit; break;
+      case 2: h |= bit; break;
+      default: s |= bit;
+    }
+  }
+  if ((c | d | h | s) & LOW_RANKS) throw notInShortDeck(cards);
+  return scoreShortMasks(c, d, h, s);
+}
+
+/** The error for a 2–5 passed to the short-deck evaluator (off the hot path). */
+function notInShortDeck(cards: ArrayLike<Card>): HoldemError {
+  const low = Array.from(cards).find((card) => card >> 2 < 4)!;
+  return new HoldemError('CARD_NOT_IN_DECK', `${formatCard(low)} is not in the short deck (it has no 2s, 3s, 4s or 5s)`);
+}
+
+/** Category part of a score (Hold'em or short deck). */
 export function categoryOf(score: HandScore): HandCategory {
-  return (score >> 20) as HandCategory;
+  return ((score >> 20) & 15) as HandCategory;
 }
 
 /** Compares two scores: negative if `a` loses, positive if `a` wins, `0` for a tie. */
@@ -153,6 +272,16 @@ export function compareScores(a: HandScore, b: HandScore): number {
  */
 export function compareHands(a: ArrayLike<Card>, b: ArrayLike<Card>): -1 | 0 | 1 {
   const d = scoreHand(a) - scoreHand(b);
+  return d > 0 ? 1 : d < 0 ? -1 : 0;
+}
+
+/**
+ * Compares two short-deck hands of 5–7 cards each (see {@link scoreShortDeckHand}).
+ * Returns `1` if `a` wins, `-1` if `b` wins, `0` for a split.
+ * @throws {HoldemError} `INVALID_HAND_SIZE` | `CARD_NOT_IN_DECK`
+ */
+export function compareShortDeckHands(a: ArrayLike<Card>, b: ArrayLike<Card>): -1 | 0 | 1 {
+  const d = scoreShortDeckHand(a) - scoreShortDeckHand(b);
   return d > 0 ? 1 : d < 0 ? -1 : 0;
 }
 
@@ -201,7 +330,26 @@ export function evaluateHand(cards: readonly Card[]): HandResult {
     if (seen.has(card)) throw new HoldemError('DUPLICATE_CARD', `Card ${formatCard(card)} is used more than once`);
     seen.add(card);
   }
-  const score = scoreHand(cards);
+  return explain(cards, scoreHand(cards));
+}
+
+/**
+ * Evaluates 5–7 distinct **short-deck** cards and explains the result (see {@link scoreShortDeckHand}
+ * for the rules).
+ *
+ * ```ts
+ * const r = evaluateShortDeckHand(parseCards('Ah 6d 7c 8s 9h Kd Kc'));
+ * r.description           // "Straight, Nine-high"
+ * formatCards(r.cards)    // "9h 8s 7c 6d Ah"
+ * ```
+ * @throws {HoldemError} `INVALID_HAND_SIZE` | `INVALID_CARD` | `DUPLICATE_CARD` | `CARD_NOT_IN_DECK`
+ */
+export function evaluateShortDeckHand(cards: readonly Card[]): HandResult {
+  assertShortDeckCards(cards);
+  return explain(cards, scoreShortDeckHand(cards));
+}
+
+function explain(cards: readonly Card[], score: HandScore): HandResult {
   const category = categoryOf(score);
   const best = bestFive(cards, score, category);
   return { score, category, name: handName(score), description: describeScore(score), cards: best };
@@ -210,20 +358,20 @@ export function evaluateHand(cards: readonly Card[]): HandResult {
 /** Ranks encoded in a score, most important first (length depends on the category). */
 function scoreRanks(score: HandScore): number[] {
   // high card, pair, two pair, trips, straight, flush, full house, quads, straight flush
-  const counts = [5, 4, 3, 3, 1, 5, 2, 2, 1][score >> 20]!;
+  const counts = [5, 4, 3, 3, 1, 5, 2, 2, 1][categoryOf(score)]!;
   const ranks: number[] = [];
   for (let i = 0; i < counts; i++) ranks.push((score >> (16 - 4 * i)) & 15);
   return ranks;
 }
 
-/** Category name of a score; the ace-high straight flush is `"Royal Flush"`. */
+/** Category name of a score (Hold'em or short deck); the ace-high straight flush is `"Royal Flush"`. */
 export function handName(score: HandScore): string {
   const category = categoryOf(score);
   if (category === HandCategory.StraightFlush && ((score >> 16) & 15) === 12) return 'Royal Flush';
   return CATEGORY_NAMES[category]!;
 }
 
-/** Human-readable description of a score, e.g. `"Two Pair, Aces and Fives"`. */
+/** Human-readable description of a score (Hold'em or short deck), e.g. `"Two Pair, Aces and Fives"`. */
 export function describeScore(score: HandScore): string {
   const [a = 0, b = 0] = scoreRanks(score);
   switch (categoryOf(score)) {
@@ -263,7 +411,11 @@ function bestFive(cards: readonly Card[], score: HandScore, category: HandCatego
     }
     return out;
   };
-  const straightRanks = (high: number) => (high === 3 ? [3, 2, 1, 0, 12] : [high, high - 1, high - 2, high - 3, high - 4]);
+  // The ace plays low in the five-high wheel and in the short deck's nine-high A-6-7-8-9.
+  const straightRanks = (high: number) =>
+    high === 3 ? [3, 2, 1, 0, 12]
+    : high === 7 && score >= SHORT_DECK_SCORES ? [7, 6, 5, 4, 12]
+    : [high, high - 1, high - 2, high - 3, high - 4];
 
   let flushSuit = -1;
   if (category === HandCategory.Flush || category === HandCategory.StraightFlush) {

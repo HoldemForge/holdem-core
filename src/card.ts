@@ -129,3 +129,19 @@ export function assertDistinctCards(...groups: ReadonlyArray<readonly Card[]>): 
     }
   }
 }
+
+/**
+ * Like {@link assertDistinctCards}, and also rejects the 2s–5s, which the 36-card short deck does not have.
+ * @internal
+ * @throws {HoldemError} `CARD_NOT_IN_DECK` | `INVALID_CARD` | `DUPLICATE_CARD`
+ */
+export function assertShortDeckCards(...groups: ReadonlyArray<readonly Card[]>): void {
+  for (const group of groups) {
+    for (const card of group) {
+      if (isCard(card) && card >> 2 < 4) {
+        throw new HoldemError('CARD_NOT_IN_DECK', `${formatCard(card)} is not in the short deck (it has no 2s, 3s, 4s or 5s)`);
+      }
+    }
+  }
+  assertDistinctCards(...groups);
+}
