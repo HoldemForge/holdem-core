@@ -4,6 +4,7 @@ export type HoldemErrorCode =
   | 'DUPLICATE_CARD'
   | 'INVALID_HAND_SIZE'
   | 'INVALID_ARGUMENT'
+  | 'INVALID_RANGE'
   | 'NOT_ENOUGH_CARDS'
   | 'MISSING_SCORE'
   | 'NO_SECURE_RANDOM';

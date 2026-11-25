@@ -29,7 +29,15 @@ export {
   handName,
   describeScore,
 } from './evaluate.js';
-export { type EquityOptions, type PlayerEquity, type EquityResult, calculateEquity } from './equity.js';
+export { type Combo, parseRange, comboClass } from './range.js';
+export {
+  type EquityOptions,
+  type PlayerEquity,
+  type EquityResult,
+  type RangeEquityResult,
+  calculateEquity,
+  calculateRangeEquity,
+} from './equity.js';
 export {
   type Contribution,
   type Pot,
