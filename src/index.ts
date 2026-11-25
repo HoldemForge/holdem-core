@@ -32,6 +32,7 @@ export {
   handName,
   describeScore,
 } from './evaluate.js';
+export { type OmahaHandResult, scoreOmahaHand, evaluateOmahaHand, compareOmahaHands } from './omaha.js';
 export { type Combo, type RangeOptions, parseRange, comboClass } from './range.js';
 export {
   type EquityOptions,

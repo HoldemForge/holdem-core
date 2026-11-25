@@ -58,5 +58,8 @@ jobs:
       - name: Short Deck — all 5- and 7-card hands + 100,000 showdowns vs a naive reference
         run: npm run verify:short-deck -- 100000
 
+      - name: Omaha — traps + 1,800,000 showdowns vs a naive two-plus-three reference
+        run: npm run verify:omaha -- 1000000
+
       - name: Stage on npm (approve on npmjs.com to publish)
         run: npm stage publish --provenance

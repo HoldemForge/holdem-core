@@ -29,6 +29,9 @@ const CATEGORY_NAMES = [
  * flush above the full house. They are all larger than any Hold'em score, so only compare scores
  * from the same game; {@link categoryOf}, {@link handName} and {@link describeScore} read both.
  * There are exactly 1,404 distinct short-deck values.
+ *
+ * Omaha scores ({@link scoreOmahaHand}) are Hold'em scores of the best two-plus-three hand, so the
+ * two games share one scale.
  */
 export type HandScore = number;
 
@@ -146,6 +149,57 @@ function scoreMasks(c: number, d: number, h: number, s: number): HandScore {
     return (1 << 20) | (p << 16) | kickers(m1 & ~(1 << p), 3, 12);
   }
   return kickers(m1, 5, 16);
+}
+
+/** The five ranks of a five-bit mask packed as five kickers (bits 16 down to 0). */
+function fiveRanks(m: number): number {
+  const r1 = HIGH_BIT[m]!;
+  m ^= 1 << r1;
+  const r2 = HIGH_BIT[m]!;
+  m ^= 1 << r2;
+  const r3 = HIGH_BIT[m]!;
+  m ^= 1 << r3;
+  const r4 = HIGH_BIT[m]!;
+  return (r1 << 16) | (r2 << 12) | (r3 << 8) | (r4 << 4) | HIGH_BIT[m ^ (1 << r4)]!;
+}
+
+/**
+ * @internal {@link scoreMasks} for exactly five cards (Omaha scores 60 of them per hand): the number
+ * of distinct ranks gives the shape, and `c ^ d ^ h ^ s` marks the ranks held an odd number of times.
+ */
+export function scoreFiveMasks(c: number, d: number, h: number, s: number): HandScore {
+  const m1 = c | d | h | s;
+  const odd = c ^ d ^ h ^ s;
+  switch (BIT_COUNT[m1]) {
+    case 5: {
+      // five ranks: straight flush, flush, straight or high card
+      const straight = STRAIGHT_HIGH[m1]!;
+      const flush = m1 === c || m1 === d || m1 === h || m1 === s;
+      if (straight >= 0) return ((flush ? 8 : 4) << 20) | (straight << 16);
+      return (flush ? 5 << 20 : 0) | fiveRanks(m1);
+    }
+    case 4: {
+      // one pair: the pair is the only rank held an even number of times
+      const p = HIGH_BIT[m1 & ~odd]!;
+      return (1 << 20) | (p << 16) | kickers(odd, 3, 12);
+    }
+    case 3: {
+      // two pair (one odd rank, the kicker) or three of a kind (all three ranks odd)
+      if (BIT_COUNT[odd] === 1) {
+        const pairs = m1 & ~odd;
+        const p1 = HIGH_BIT[pairs]!;
+        return (2 << 20) | (p1 << 16) | (HIGH_BIT[pairs & ~(1 << p1)]! << 12) | (HIGH_BIT[odd]! << 8);
+      }
+      const t = HIGH_BIT[((c & d) & (h | s)) | ((h & s) & (c | d))]!;
+      return (3 << 20) | (t << 16) | kickers(m1 & ~(1 << t), 2, 12);
+    }
+    default: {
+      // two ranks: four of a kind (the kicker is odd) or a full house (the trips are odd)
+      const quads = c & d & h & s;
+      if (quads) return (7 << 20) | (HIGH_BIT[quads]! << 16) | (HIGH_BIT[odd]! << 12);
+      return (6 << 20) | (HIGH_BIT[odd]! << 16) | (HIGH_BIT[m1 & ~odd]! << 12);
+    }
+  }
 }
 
 /** Short-deck version of {@link scoreMasks}: nine-high A-6-7-8-9 straights, flush above full house. */
@@ -349,7 +403,8 @@ export function evaluateShortDeckHand(cards: readonly Card[]): HandResult {
   return explain(cards, scoreShortDeckHand(cards));
 }
 
-function explain(cards: readonly Card[], score: HandScore): HandResult {
+/** @internal Describes `score`, the score of `cards`, and picks its five cards. */
+export function explain(cards: readonly Card[], score: HandScore): HandResult {
   const category = categoryOf(score);
   const best = bestFive(cards, score, category);
   return { score, category, name: handName(score), description: describeScore(score), cards: best };

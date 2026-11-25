@@ -32,3 +32,5 @@ jobs:
         run: npm run verify:crosscheck -- 100000
       - name: Short deck — all 8,347,680 seven-card hands and 100,000 showdowns against the naive reference
         run: npm run verify:short-deck -- 100000
+      - name: Omaha — traps and 1,800,000 showdowns against the naive two-plus-three reference
+        run: npm run verify:omaha -- 1000000
