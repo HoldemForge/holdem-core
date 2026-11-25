@@ -13,6 +13,7 @@ import {
   formatCard,
   parseCards,
   scoreHand,
+  scoreOmahaHand,
   scoreShortDeckHand,
 } from '../src/index.js';
 
@@ -59,4 +60,15 @@ measure('holdem-core scoreShortDeckHand (7 cards)', shortHands.length, () => {
 started = performance.now();
 const sd = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')], { game: 'short-deck' });
 console.log(`  AA vs KK preflop, exact (${sd.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms, AA equity ${(sd.players[0]!.equity * 100).toFixed(2)}%`);
+
+console.log('Omaha');
+const omaha = Array.from({ length: 300_000 }, () => new Deck(random).deal(9));
+const omahaHoles = omaha.map((c) => c.slice(0, 4));
+const omahaBoards = omaha.map((c) => c.slice(4));
+measure('holdem-core scoreOmahaHand (4 + 5 cards)', omaha.length, () => {
+  for (let i = 0; i < omaha.length; i++) sink ^= scoreOmahaHand(omahaHoles[i]!, omahaBoards[i]!);
+});
+started = performance.now();
+const plo = calculateEquity([parseCards('As Ah Kd Qd'), parseCards('Jc Tc 9h 8h')], { game: 'omaha' });
+console.log(`  AsAhKdQd vs JcTc9h8h preflop, exact (${plo.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms, equity ${(plo.players[0]!.equity * 100).toFixed(2)}%`);
 if (sink === 0.5) console.log(sink);

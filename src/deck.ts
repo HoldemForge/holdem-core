@@ -3,16 +3,22 @@ import { HoldemError } from './errors.js';
 import { secureRandom, type RandomSource } from './random.js';
 
 /**
- * The game being played: `'holdem'` (Texas Hold'em, 52 cards) or `'short-deck'` (Short Deck, also
- * called 6+ Hold'em: 36 cards, sixes through aces, a flush beats a full house, A-6-7-8-9 is the lowest straight).
+ * The game being played:
+ *
+ * - `'holdem'` — Texas Hold'em, 52 cards.
+ * - `'short-deck'` — Short Deck, also called 6+ Hold'em: 36 cards, sixes through aces, a flush beats
+ *   a full house, A-6-7-8-9 is the lowest straight.
+ * - `'omaha'` — Omaha, 52 cards: 4 hole cards (or 5 or 6), and a hand is exactly two of them plus
+ *   exactly three board cards. Hold'em hand rankings. {@link calculateEquity} supports it; range
+ *   notation describes two-card hands, so {@link parseRange} and {@link calculateRangeEquity} do not.
  */
-export type Game = 'holdem' | 'short-deck';
+export type Game = 'holdem' | 'short-deck' | 'omaha';
 
-/** @internal `true` for the short deck; rejects anything that is not a {@link Game}. */
-export function isShortDeckGame(game: Game | undefined): boolean {
-  if (game === undefined || game === 'holdem') return false;
-  if (game === 'short-deck') return true;
-  throw new HoldemError('INVALID_ARGUMENT', `Unknown game "${String(game)}"; expected "holdem" or "short-deck"`);
+/** @internal Reads a `game` option (default `'holdem'`); rejects anything that is not a {@link Game}. */
+export function readGame(game: Game | undefined): Game {
+  if (game === undefined) return 'holdem';
+  if (game === 'holdem' || game === 'short-deck' || game === 'omaha') return game;
+  throw new HoldemError('INVALID_ARGUMENT', `Unknown game "${String(game)}"; expected "holdem", "short-deck" or "omaha"`);
 }
 
 /** A fresh, ordered 52-card deck (`0..51`). */

@@ -98,7 +98,7 @@ describe('calculateEquity in the short deck', () => {
     expect(() => calculateEquity([aa, kk], { ...SD, dead: parseCards('4s') })).toThrowError(code('CARD_NOT_IN_DECK'));
     expect(() => calculateEquity([aa, parseCards('As Kc')], SD)).toThrowError(code('DUPLICATE_CARD'));
     // @ts-expect-error — JavaScript callers can pass anything
-    expect(() => calculateEquity([aa, kk], { game: 'omaha' })).toThrowError(code('INVALID_ARGUMENT'));
+    expect(() => calculateEquity([aa, kk], { game: 'razz' })).toThrowError(code('INVALID_ARGUMENT'));
     const all = Array.from({ length: 36 }, (_, i) => 16 + i);
     const dead = all.filter((c) => !aa.includes(c) && !kk.includes(c)).slice(0, 28); // 4 cards left, 5 needed
     expect(() => calculateEquity([aa, kk], { ...SD, dead })).toThrowError(code('NOT_ENOUGH_CARDS'));

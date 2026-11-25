@@ -1,14 +1,17 @@
 import { assertDistinctCards, assertShortDeckCards, type Card } from './card.js';
-import { isShortDeckGame, type Game } from './deck.js';
+import { readGame, type Game } from './deck.js';
 import { HoldemError } from './errors.js';
 import { scoreHand, scoreShortDeckHand } from './evaluate.js';
+import { bestOmahaScore, loadOmahaBoard } from './omaha.js';
 import { secureRandom, type RandomSource } from './random.js';
 import { parseRange, type Combo } from './range.js';
 
 export interface EquityOptions {
   /**
-   * `'holdem'` (default) or `'short-deck'`: 36 cards (sixes through aces), scored with
-   * {@link scoreShortDeckHand}. Every card passed in must then be a six or higher.
+   * `'holdem'` (default), `'short-deck'` — 36 cards (sixes through aces), scored with
+   * {@link scoreShortDeckHand}; every card passed in must then be a six or higher — or `'omaha'`:
+   * hands of 4, 5 or 6 hole cards (the same number for everyone), scored with {@link scoreOmahaHand}.
+   * {@link calculateRangeEquity} does not support Omaha.
    */
   game?: Game;
   /** Known community cards (0–5). */
@@ -55,7 +58,7 @@ function binomial(n: number, k: number): number {
 }
 
 interface Settings {
-  shortDeck: boolean;
+  game: Game;
   board: readonly Card[];
   dead: readonly Card[];
   exactLimit: number;
@@ -65,7 +68,7 @@ interface Settings {
 
 function readOptions(players: number, options: EquityOptions): Settings {
   const settings = {
-    shortDeck: isShortDeckGame(options.game),
+    game: readGame(options.game),
     board: options.board ?? [],
     dead: options.dead ?? [],
     exactLimit: options.exactLimit ?? 2_000_000,
@@ -84,10 +87,15 @@ function readOptions(players: number, options: EquityOptions): Settings {
   return settings;
 }
 
-/** Seven-card slots per player (2 hole cards, then the board) and the running tally of showdowns. */
+/**
+ * Card slots per player — the hole cards (2 in Hold'em and the short deck, 4–6 in Omaha), then the
+ * five board cards — and the running tally of showdowns.
+ */
 class Showdown {
-  readonly seven: Card[][];
+  readonly slots: Card[][];
   private readonly first: number;
+  private readonly shortDeck: boolean;
+  private readonly omaha: boolean;
   private readonly wins: Float64Array;
   private readonly ties: Float64Array;
   private readonly shares: Float64Array;
@@ -98,14 +106,17 @@ class Showdown {
   constructor(
     private readonly players: number,
     board: readonly Card[],
-    private readonly shortDeck: boolean,
+    game: Game,
+    private readonly hole = 2,
   ) {
-    this.seven = Array.from({ length: players }, () => {
-      const cards = new Array<Card>(7);
-      board.forEach((c, i) => (cards[2 + i] = c));
+    this.shortDeck = game === 'short-deck';
+    this.omaha = game === 'omaha';
+    this.slots = Array.from({ length: players }, () => {
+      const cards = new Array<Card>(hole + 5);
+      board.forEach((c, i) => (cards[hole + i] = c));
       return cards;
     });
-    this.first = 2 + board.length;
+    this.first = hole + board.length;
     this.wins = new Float64Array(players);
     this.ties = new Float64Array(players);
     this.shares = new Float64Array(players);
@@ -115,16 +126,17 @@ class Showdown {
   /** Puts `card` in the `slot`-th missing board position for every player. */
   place(slot: number, card: Card): void {
     const at = this.first + slot;
-    for (let p = 0; p < this.players; p++) this.seven[p]![at] = card;
+    for (let p = 0; p < this.players; p++) this.slots[p]![at] = card;
   }
 
-  /** Scores the current seven cards of every player and credits the winners. */
+  /** Scores the current cards of every player and credits the winners. */
   settle(): void {
-    const { players, seven, scores, wins, ties, shares, shortDeck } = this;
+    const { players, slots, scores, wins, ties, shares, shortDeck, omaha, hole } = this;
     let best = -1;
     let count = 0;
+    if (omaha) loadOmahaBoard(slots[0]!, hole, 5); // the board is the same for everyone
     for (let p = 0; p < players; p++) {
-      const s = shortDeck ? scoreShortDeckHand(seven[p]!) : scoreHand(seven[p]!);
+      const s = omaha ? bestOmahaScore(slots[p]!, 0, hole) : shortDeck ? scoreShortDeckHand(slots[p]!) : scoreHand(slots[p]!);
       scores[p] = s;
       if (s > best) {
         best = s;
@@ -149,13 +161,13 @@ class Showdown {
 
   /** Every way to complete the board from `stub`, settled in turn; returns how many there were. */
   enumerate(stub: readonly Card[], missing: number): number {
-    const { players, seven, first, idx } = this;
+    const { players, slots, first, idx } = this;
     for (let i = 0; i < missing; i++) idx[i] = i;
     let runouts = 0;
     for (;;) {
       for (let k = 0; k < missing; k++) {
         const card = stub[idx[k]!]!;
-        for (let p = 0; p < players; p++) seven[p]![first + k] = card;
+        for (let p = 0; p < players; p++) slots[p]![first + k] = card;
       }
       this.settle();
       runouts++;
@@ -193,18 +205,22 @@ const firstCard = (shortDeck: boolean): Card => (shortDeck ? 16 : 0);
 
 /**
  * Win / tie / equity of Texas Hold'em hands (2 hole cards each) against each other —
- * or of short-deck hands with `{ game: 'short-deck' }`.
+ * or of short-deck hands with `{ game: 'short-deck' }`, or of Omaha hands (4, 5 or 6 hole cards
+ * each, the same number for every player) with `{ game: 'omaha' }`.
  *
  * ```ts
  * calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]).players[0].equity // ≈ 0.82, exact
  * calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')], { game: 'short-deck' }); // 201,376 runouts, exact
+ * calculateEquity([parseCards('As Ah Kd Qd'), parseCards('Jc Tc 9h 8h')], { game: 'omaha', board: parseCards('Ks 9c 2d') }); // 820 runouts, exact
  * ```
  * @throws {HoldemError} `INVALID_ARGUMENT` | `INVALID_CARD` | `DUPLICATE_CARD` | `CARD_NOT_IN_DECK` | `NOT_ENOUGH_CARDS`
  */
 export function calculateEquity(hands: ReadonlyArray<readonly Card[]>, options: EquityOptions = {}): EquityResult {
-  const { shortDeck, board, dead, exactLimit, iterations, random } = readOptions(hands.length, options);
+  const { game, board, dead, exactLimit, iterations, random } = readOptions(hands.length, options);
+  const shortDeck = game === 'short-deck';
+  const hole = game === 'omaha' ? omahaHoleCards(hands) : 2;
   hands.forEach((hand, i) => {
-    if (hand.length !== 2) throw new HoldemError('INVALID_ARGUMENT', `Hand ${i} must have exactly 2 cards, got ${hand.length}`);
+    if (hand.length !== hole) throw new HoldemError('INVALID_ARGUMENT', `Hand ${i} must have exactly ${hole} cards, got ${hand.length}`);
   });
   (shortDeck ? assertShortDeckCards : assertDistinctCards)(...hands, board, dead);
 
@@ -214,10 +230,9 @@ export function calculateEquity(hands: ReadonlyArray<readonly Card[]>, options: 
   const missing = 5 - board.length;
   if (stub.length < missing) throw new HoldemError('NOT_ENOUGH_CARDS', 'Not enough cards left to complete the board');
 
-  const table = new Showdown(hands.length, board, shortDeck);
+  const table = new Showdown(hands.length, board, game, hole);
   hands.forEach((hand, p) => {
-    table.seven[p]![0] = hand[0]!;
-    table.seven[p]![1] = hand[1]!;
+    for (let k = 0; k < hole; k++) table.slots[p]![k] = hand[k]!;
   });
 
   const exact = binomial(stub.length, missing) <= exactLimit;
@@ -230,6 +245,13 @@ export function calculateEquity(hands: ReadonlyArray<readonly Card[]>, options: 
     runouts = iterations;
   }
   return { players: table.result(runouts), runouts, exact };
+}
+
+/** Hole cards per Omaha hand: those of the first hand, which must be 4, 5 or 6. */
+function omahaHoleCards(hands: ReadonlyArray<readonly Card[]>): number {
+  const n = hands[0]!.length;
+  if (n < 4 || n > 6) throw new HoldemError('INVALID_ARGUMENT', `Omaha hands have 4 to 6 hole cards; hand 0 has ${n}`);
+  return n;
 }
 
 /** Consecutive clashing deals tolerated before giving up on sampling. */
@@ -260,7 +282,8 @@ function toCombos(range: string | ReadonlyArray<readonly Card[]>, index: number,
  * `'AsKs'`, or an array of two-card hands. Every way of dealing one hand to each player without a
  * shared card is equally likely — the usual card-removal convention of equity calculators.
  * With `{ game: 'short-deck' }` ranges are read in the 36-card deck (`random` is 630 hands) and a
- * 2–5 anywhere is an error.
+ * 2–5 anywhere is an error. Omaha is not supported — range notation describes two-card hands — so
+ * `{ game: 'omaha' }` throws `INVALID_ARGUMENT`; use {@link calculateEquity} with exact Omaha hands.
  *
  * ```ts
  * calculateRangeEquity(['AA', 'random']).players[0].equity // ≈ 0.852
@@ -278,7 +301,14 @@ export function calculateRangeEquity(
   ranges: ReadonlyArray<string | ReadonlyArray<readonly Card[]>>,
   options: EquityOptions = {},
 ): RangeEquityResult {
-  const { shortDeck, board, dead, exactLimit, iterations, random } = readOptions(ranges.length, options);
+  const { game, board, dead, exactLimit, iterations, random } = readOptions(ranges.length, options);
+  if (game === 'omaha') {
+    throw new HoldemError(
+      'INVALID_ARGUMENT',
+      'calculateRangeEquity does not support Omaha (range notation describes two-card hands); use calculateEquity with exact hands',
+    );
+  }
+  const shortDeck = game === 'short-deck';
   (shortDeck ? assertShortDeckCards : assertDistinctCards)(board, dead);
 
   const blocked = new Uint8Array(52);
@@ -329,12 +359,12 @@ export function calculateRangeEquity(
   }
   const exact = deals <= cap;
 
-  const table = new Showdown(players, board, shortDeck);
+  const table = new Showdown(players, board, game);
   const seat = (): void => {
     for (let p = 0; p < players; p++) {
       const [a, b] = lists[p]![pick[p]!]!;
-      table.seven[p]![0] = a;
-      table.seven[p]![1] = b;
+      table.slots[p]![0] = a;
+      table.slots[p]![1] = b;
     }
   };
   const stub = new Array<Card>(left);

@@ -1,5 +1,5 @@
 import { assertDistinctCards, parseCards, RANKS, type Card } from './card.js';
-import { isShortDeckGame, type Game } from './deck.js';
+import { readGame, type Game } from './deck.js';
 import { HoldemError } from './errors.js';
 
 /** Two hole cards, higher card value first. */
@@ -8,7 +8,8 @@ export type Combo = readonly [Card, Card];
 export interface RangeOptions {
   /**
    * `'holdem'` (default) or `'short-deck'`. In the short deck `random` covers the 630 hands of the
-   * 36-card deck, and any token that names a 2, 3, 4 or 5 is an error.
+   * 36-card deck, and any token that names a 2, 3, 4 or 5 is an error. `'omaha'` is rejected:
+   * range notation describes two-card hands.
    */
   game?: Game;
 }
@@ -162,15 +163,20 @@ function expandToken(token: string, lowest: number, out: Combo[]): void {
  *
  * Ranks are `2`–`9`, `T`, `J`, `Q`, `K`, `A` in any case; hands overlapping several tokens are kept once.
  * With `{ game: 'short-deck' }` only sixes and higher exist, so a token naming a 2–5 (`22+`, `A5s`) is rejected.
+ * Omaha hands have four or more hole cards, which this notation cannot describe: `{ game: 'omaha' }` throws.
  *
  * ```ts
  * parseRange('QQ+, AKs').length                          // 22
  * parseRange('random', { game: 'short-deck' }).length    // 630
  * ```
- * @throws {HoldemError} `INVALID_RANGE` | `INVALID_ARGUMENT` (unknown game)
+ * @throws {HoldemError} `INVALID_RANGE` | `INVALID_ARGUMENT` (unknown game, or `'omaha'`)
  */
 export function parseRange(text: string, options: RangeOptions = {}): Combo[] {
-  const lowest = isShortDeckGame(options.game) ? 4 : 0;
+  const game = readGame(options.game);
+  if (game === 'omaha') {
+    throw new HoldemError('INVALID_ARGUMENT', 'Range notation describes two-card hands; it is not available for Omaha');
+  }
+  const lowest = game === 'short-deck' ? 4 : 0;
   const normalized = text.trim().replace(/\s*-\s*/g, '-');
   if (normalized === '') throw new HoldemError('INVALID_RANGE', 'Range is empty');
   const all: Combo[] = [];
