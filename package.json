@@ -1,14 +1,16 @@
 {
   "name": "holdem-core",
-  "version": "0.1.0",
-  "description": "Fast, zero-dependency Texas Hold'em toolkit in TypeScript: card parsing, unbiased shuffling, 5–7 card hand evaluation, equity calculation and side-pot settlement.",
+  "version": "0.2.0",
+  "description": "Fast, zero-dependency Texas Hold'em toolkit in TypeScript: card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact equity and side-pot settlement.",
   "keywords": [
     "poker",
     "texas-holdem",
     "holdem",
     "hand-evaluator",
     "poker-hand-evaluator",
+    "hand-range",
     "equity",
+    "range-equity",
     "side-pot",
     "shuffle",
     "cards",
@@ -16,13 +18,13 @@
   ],
   "license": "MIT",
   "author": "HoldemForge <hello@holdemforge.com> (https://holdemforge.com)",
-  "homepage": "https://github.com/holdemforge/holdem-core#readme",
+  "homepage": "https://github.com/HoldemForge/holdem-core#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/holdemforge/holdem-core.git"
+    "url": "git+https://github.com/HoldemForge/holdem-core.git"
   },
   "bugs": {
-    "url": "https://github.com/holdemforge/holdem-core/issues"
+    "url": "https://github.com/HoldemForge/holdem-core/issues"
   },
   "type": "module",
   "sideEffects": false,

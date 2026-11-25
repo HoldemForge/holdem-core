@@ -1,0 +1,59 @@
+# Pushing a version tag (vX.Y.Z) runs the full verification and stages the package on npm.
+# Nothing is public until a maintainer approves the staged version on npmjs.com with 2FA.
+# npm authenticates this workflow as a Trusted Publisher (OIDC): no npm token is stored anywhere.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    name: Verify and stage on npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publisher (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false # no dependency cache in a publishing job (cache poisoning)
+
+      - name: Use npm 11.19.1 (adds `npm stage`)
+        run: npm install -g npm@11.19.1
+
+      - name: Tag must match package.json
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($expected)"
+            exit 1
+          fi
+
+      - name: Install (no dependency install scripts while this job can mint an npm token)
+        run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run coverage
+      - run: npm run build
+
+      - name: Evaluate all 133,784,560 seven-card hands
+        run: npm run verify:exhaustive
+
+      - name: Cross-check 100,000 hands against pokersolver
+        run: npm run verify:crosscheck -- 100000
+
+      - name: Stage on npm (approve on npmjs.com to publish)
+        run: npm stage publish --provenance

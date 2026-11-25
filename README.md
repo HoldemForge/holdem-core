@@ -1,9 +1,9 @@
 # holdem-core
 
 **Fast, zero-dependency Texas Hold'em toolkit for TypeScript and JavaScript.**
-Card parsing, unbiased shuffling, 5–7 card hand evaluation, exact equity and side-pot settlement — verified exhaustively.
+Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact equity and side-pot settlement — verified exhaustively.
 
-[![CI](https://github.com/holdemforge/holdem-core/actions/workflows/ci.yml/badge.svg)](https://github.com/holdemforge/holdem-core/actions/workflows/ci.yml)
+[![CI](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml/badge.svg)](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/holdem-core.svg)](https://www.npmjs.com/package/holdem-core)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
@@ -12,13 +12,16 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, exact equity and s
 [中文说明](README.zh-CN.md)
 
 ```ts
-import { parseCards, evaluateHand, calculateEquity, settlePots } from 'holdem-core';
+import { parseCards, evaluateHand, calculateEquity, calculateRangeEquity, settlePots } from 'holdem-core';
 
 evaluateHand(parseCards('Kh Kd Ks Tc Td 2s 3h')).description;
 // → "Full House, Kings full of Tens"
 
 calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]).players[0].equity;
-// → 0.812555… (exact, all 1,712,304 runouts in ~75 ms)
+// → 0.812555… (exact, all 1,712,304 runouts in ~80 ms)
+
+calculateRangeEquity(['QQ+, AKs', 'JJ-99, AQs'], { board: parseCards('Kh 7d 2c') }).players[0].equity;
+// → 0.928378… (exact, every deal of the two ranges and every turn and river)
 
 settlePots(
   [{ id: 'alice', amount: 50 }, { id: 'bob', amount: 100 }, { id: 'carol', amount: 100 }],
@@ -32,6 +35,7 @@ settlePots(
 - **Correct, and proven.** Every one of the **133,784,560** seven-card hands is evaluated in CI and matches the published category totals. 1,000,000 random hands and 1,000,000 showdowns agree with [pokersolver](https://www.npmjs.com/package/pokersolver) with zero mismatches.
 - **Fast.** About **20 million** 7-card evaluations per second on one core — no 21-combination loop, no allocations, no giant lookup files (≈ 24 KB of tables built at load).
 - **Complete for real games.** Side pots, folded chips, uncalled bets and odd-chip rules are handled; every settlement is checked to be zero-sum.
+- **Ranges, not just hands.** Standard notation (`QQ+`, `AKs`, `T9s-65s`, `random`) with card removal; range-vs-range equity is exact whenever it can be enumerated and matches a deal-by-deal brute force.
 - **Safe defaults.** Shuffles use `crypto.getRandomValues` with rejection sampling — no modulo bias. A seeded generator is available for tests and replays.
 - **Small and typed.** Zero runtime dependencies, ESM + CommonJS, full `.d.ts`. Tested on Node 20, 22 and 24; uses only standard Web APIs, so it also runs in modern browsers.
 
@@ -104,6 +108,37 @@ calculateEquity(hands, { iterations: 500_000, random: createSeededRandom(1) });
 
 Options: `board`, `dead`, `exactLimit` (default 2,000,000 runouts — heads-up and 3-way preflop are exact), `iterations`, `random`.
 
+### Hand ranges
+
+```ts
+import { parseRange, comboClass, calculateRangeEquity, parseCards } from 'holdem-core';
+
+parseRange('QQ+, AKs').length;         // 22 two-card combos
+parseRange('T9s-65s').map(comboClass); // ['T9s', 'T9s', 'T9s', 'T9s', '98s', …, '65s']
+
+calculateRangeEquity(['AA', 'random']).players[0].equity;
+// → ≈ 0.852 (sampled: 7,350 deals × 1,712,304 runouts each is too many to enumerate)
+
+calculateRangeEquity(['QQ+, AKs', 'JJ-99, AQs'], { board: parseCards('Kh 7d 2c') });
+// → { exact: true, runouts: 365310, combos: [18, 22], players: [{ equity: 0.928…, … }, …] }
+```
+
+| Notation | Meaning | Combos |
+|---|---|---|
+| `QQ` | one pair | 6 |
+| `AKs` / `AKo` / `AK` | suited / offsuit / both | 4 / 12 / 16 |
+| `QQ+` | QQ, KK, AA | 18 |
+| `ATs+` | ATs, AJs, AQs, AKs | 16 |
+| `99-66` | 99, 88, 77, 66 | 24 |
+| `KTs-K8s` | KTs, K9s, K8s | 12 |
+| `T9s-65s` | T9s, 98s, 87s, 76s, 65s | 20 |
+| `AsKs` | one exact hand | 1 |
+| `random` (or `any`) | every hand | 1,326 |
+
+Separate tokens with commas or spaces; overlapping tokens count each hand once. A range can also be an array of two-card hands, so `calculateRangeEquity` accepts `parseRange` output, your own hand lists or a single exact hand.
+
+Every way to deal one hand to each player without a shared card is equally likely, and hands that clash with the board or dead cards are removed (`combos` reports what is left). Here `exactLimit` counts deals × runouts, so small ranges — and most ranges on the turn or river — are exact. Beyond that, random deals that share a card are redrawn; with many players on overlapping ranges this slows sampling down (nine random hands take about two seconds at the default 200,000 iterations).
+
 ### Side pots and settlement
 
 ```ts
@@ -144,7 +179,8 @@ Results on Node 24, Apple M5:
 | Seven-card hands evaluated exhaustively | 133,784,560 in 2.8 s — all category totals and the 4,824 distinct values match |
 | Cross-check vs pokersolver | 0 mismatches in 1,000,000 categories and 1,000,000 showdowns |
 | `scoreHand`, 7 cards | ~20,000,000 hands/s (pokersolver: ~120,000 hands/s, ~166× slower) |
-| AA vs KK preflop, exact | 1,712,304 runouts in 74 ms — equity 81.2555%, identical to a pokersolver brute force |
+| AA vs KK preflop, exact | 1,712,304 runouts in ~80 ms — equity 81.2555%, identical to a pokersolver brute force |
+| Range vs range | exact results equal a deal-by-deal brute force to 12 decimal places; AA vs a random hand 85.22% over 4,000,000 samples (published: 85.20%) |
 | Test coverage | 100% lines and functions |
 
 ## API
@@ -155,15 +191,15 @@ Results on Node 24, Apple M5:
 | Randomness | `RandomSource`, `secureRandom`, `createSecureRandom`, `createSeededRandom` |
 | Deck | `Deck`, `createDeck`, `shuffle`, `shuffled` |
 | Evaluation | `scoreHand`, `evaluateHand`, `compareHands`, `compareScores`, `winners`, `categoryOf`, `handName`, `describeScore`, `HandCategory`, `HandScore`, `HandResult` |
-| Equity | `calculateEquity`, `EquityOptions`, `EquityResult`, `PlayerEquity` |
+| Equity | `calculateEquity`, `calculateRangeEquity`, `EquityOptions`, `EquityResult`, `RangeEquityResult`, `PlayerEquity` |
+| Ranges | `parseRange`, `comboClass`, `Combo` |
 | Pots | `buildPots`, `settlePots`, `Contribution`, `Pot`, `SettledPot`, `Settlement`, `SettleOptions` |
-| Errors | `HoldemError` with a `code` (`INVALID_CARD`, `DUPLICATE_CARD`, `INVALID_HAND_SIZE`, …) |
+| Errors | `HoldemError` with a `code` (`INVALID_CARD`, `DUPLICATE_CARD`, `INVALID_HAND_SIZE`, `INVALID_RANGE`, …) |
 
 Exports carry TSDoc comments, so your editor shows the details inline.
 
 ## Roadmap
 
-- Hand-range notation (`QQ+`, `AKs`, `T9s-65s`) for range-vs-range equity
 - Omaha (4 and 5 cards) evaluation
 - Run-it-twice settlement helpers
 

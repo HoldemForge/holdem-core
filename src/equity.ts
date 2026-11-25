@@ -84,6 +84,8 @@ class Showdown {
   private readonly ties: Float64Array;
   private readonly shares: Float64Array;
   private readonly scores: Int32Array;
+  /** Positions in the stub of the cards currently on the board (reused by every enumeration). */
+  private readonly idx = new Int32Array(5);
 
   constructor(
     private readonly players: number,
@@ -138,8 +140,8 @@ class Showdown {
 
   /** Every way to complete the board from `stub`, settled in turn; returns how many there were. */
   enumerate(stub: readonly Card[], missing: number): number {
-    const { players, seven, first } = this;
-    const idx = Array.from({ length: missing }, (_, i) => i);
+    const { players, seven, first, idx } = this;
+    for (let i = 0; i < missing; i++) idx[i] = i;
     let runouts = 0;
     for (;;) {
       for (let k = 0; k < missing; k++) {
