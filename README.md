@@ -1,6 +1,6 @@
 # holdem-core
 
-**Fast, zero-dependency Texas Hold'em toolkit for TypeScript and JavaScript — with Short Deck (6+ Hold'em) built in.**
+**Fast, zero-dependency Texas Hold'em toolkit for TypeScript and JavaScript — with Short Deck (6+ Hold'em) and Omaha built in.**
 Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact equity and side-pot settlement — verified exhaustively.
 
 [![CI](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml/badge.svg)](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml)
@@ -37,6 +37,7 @@ settlePots(
 - **Complete for real games.** Side pots, folded chips, uncalled bets and odd-chip rules are handled; every settlement is checked to be zero-sum.
 - **Ranges, not just hands.** Standard notation (`QQ+`, `AKs`, `T9s-65s`, `random`) with card removal; range-vs-range equity is exact whenever it can be enumerated and matches a deal-by-deal brute force.
 - **Short Deck too.** 6+ Hold'em with its own rules — 36 cards, flush over full house, A-6-7-8-9 as the lowest straight — for evaluation, dealing, equity and ranges. All 8,347,680 seven-card hands are checked against an independent naive evaluator.
+- **And Omaha.** Four-card Omaha — five- and six-card too — with the rule that trips up home-grown evaluators: exactly two hole cards and exactly three board cards, so a four-flush or quads on the board never play by accident. Evaluation and exact equity, checked on 5,400,000 random showdowns and a set of hand-written traps against an independent naive evaluator that tries every combination.
 - **Safe defaults.** Shuffles use `crypto.getRandomValues` with rejection sampling — no modulo bias. A seeded generator is available for tests and replays.
 - **Small and typed.** Zero runtime dependencies, ESM + CommonJS, full `.d.ts`. Tested on Node 20, 22 and 24; uses only standard Web APIs, so it also runs in modern browsers.
 
@@ -107,7 +108,7 @@ calculateEquity([parseCards('Ah Kh'), parseCards('Qs Qd'), parseCards('7c 8c')],
 calculateEquity(hands, { iterations: 500_000, random: createSeededRandom(1) });
 ```
 
-Options: `board`, `dead`, `exactLimit` (default 2,000,000 runouts — heads-up and 3-way preflop are exact), `iterations`, `random`, and `game` (`'holdem'`, the default, or `'short-deck'` — see [Short Deck](#short-deck-6-holdem)).
+Options: `board`, `dead`, `exactLimit` (default 2,000,000 runouts — heads-up and 3-way preflop are exact), `iterations`, `random`, and `game` (`'holdem'`, the default, `'short-deck'` — see [Short Deck](#short-deck-6-holdem) — or `'omaha'` — see [Omaha](#omaha)).
 
 ### Hand ranges
 
@@ -170,6 +171,37 @@ calculateRangeEquity(['QQ+, AKs', 'JJ-99, AQs'], { game: 'short-deck', board: pa
 
 Short-deck scores are comparable integers like any `HandScore`, but on their own scale — every one is larger than any Hold'em score — so compare them only with each other. `categoryOf`, `handName`, `describeScore`, `winners` and `settlePots` accept both. In the short deck a 2–5 anywhere (a hand, the board, dead cards, `ShortDeck` exclusions) throws `HoldemError` with code `CARD_NOT_IN_DECK`, and a range token that needs one (`22+`, `A5s`, `T9s-65s`) throws `INVALID_RANGE`. Some rooms rank three of a kind above a straight; that variant is not supported.
 
+### Omaha
+
+Omaha is played with the ordinary 52-card deck and Hold'em hand rankings, but every hand is **exactly two of the hole cards plus exactly three board cards**. holdem-core takes 4 hole cards (as in Pot-Limit Omaha) — or 5 or 6, for five- and six-card Omaha — and a board of 3 to 5 cards, and tries every combination: 60 of them with four hole cards on the river.
+
+```ts
+import {
+  Deck, scoreOmahaHand, evaluateOmahaHand, compareOmahaHands, winners, calculateEquity, parseCards, formatCards,
+} from 'holdem-core';
+
+const deck = new Deck();                 // the ordinary 52-card deck
+const [alice, bob] = [deck.deal(4), deck.deal(4)];
+const board = deck.deal(5);
+winners([scoreOmahaHand(alice, board), scoreOmahaHand(bob, board)]); // [0], [1] or [0, 1] on a split
+
+const r = evaluateOmahaHand(parseCards('Th 9s 8d 7c'), parseCards('Ah Kh Qh Jh 2c'));
+r.description;              // "Straight, King-high" — one heart in the hand is not a flush
+formatCards(r.cards);       // "Kh Qh Jh Th 9s"
+formatCards(r.holeCards);   // "Th 9s"     (always two)
+formatCards(r.boardCards);  // "Kh Qh Jh"  (always three)
+
+compareOmahaHands(parseCards('As Ad Kc Qd'), parseCards('2c 2h 3s 4s'), parseCards('9c 9d 9h 9s 2d'));
+// → 1: quads on the board do not play — nines full of aces beat nines full of deuces
+
+calculateEquity([parseCards('As Ah Kd Qd'), parseCards('Jc Tc 9h 8h')], { game: 'omaha' }).players[0].equity;
+// → 0.554873… (exact, all 1,086,008 runouts in ~0.8 s)
+```
+
+`scoreOmahaHand(hole, board)` is the allocation-free fast path. Omaha scores are ordinary `HandScore`s — the Hold'em score of the five cards that play — so `categoryOf`, `handName`, `describeScore`, `winners` and `settlePots` work as they are. The Omaha functions throw `HoldemError` with code `INVALID_HAND_SIZE` for a wrong number of hole or board cards.
+
+In `calculateEquity`, every hand must have the same number of hole cards (otherwise `INVALID_ARGUMENT`, as for Hold'em hands). `exactLimit` and `iterations` work as in Hold'em; with the default limit every Omaha spot is enumerated exactly (heads-up preflop is the largest, at 1,086,008 runouts), and a lower `exactLimit` switches to sampling. Range notation describes two-card hands, so `parseRange` and `calculateRangeEquity` reject `{ game: 'omaha' }` with `INVALID_ARGUMENT`. Omaha Hi-Lo (eight or better) is not supported.
+
 ### Side pots and settlement
 
 ```ts
@@ -201,6 +233,7 @@ npm test                    # unit + property tests, includes all 2,598,960 five
 npm run verify:exhaustive   # all 133,784,560 seven-card hands
 npm run verify:crosscheck   # 1,000,000 hands + 1,000,000 showdowns vs pokersolver
 npm run verify:short-deck   # Short Deck: all 5- and 7-card hands + 1,000,000 showdowns vs a naive reference
+npm run verify:omaha        # Omaha: hand-written traps + 1,800,000 showdowns (4–6 hole cards, flop to river) vs a naive reference
 npm run bench
 ```
 
@@ -215,6 +248,8 @@ Results on Node 24, Apple M5:
 | Range vs range | exact results equal a deal-by-deal brute force to 12 decimal places; AA vs a random hand 85.22% over 4,000,000 samples (published: 85.20%) |
 | Short Deck, exhaustive | all 376,992 five-card hands match the combinatorial category totals (1,404 distinct values); all 8,347,680 seven-card hands and 1,000,000 showdowns agree with a naive reference, 0 mismatches |
 | Short Deck speed | `scoreShortDeckHand` ~19,000,000 hands/s; AA vs KK preflop exact (201,376 runouts) in ~12 ms — 74.2576%, identical to a naive brute force |
+| Omaha, cross-check | 3,000,000 four-card showdowns on the river and 2,400,000 more with 4–6 hole cards on the flop, turn and river agree with a naive reference that tries every two-plus-three combination: 0 mismatches; 13 hand-written traps pass |
+| Omaha speed | `scoreOmahaHand` ~1,700,000 hands/s (4 + 5 cards, 60 combinations each); AsAhKdQd vs JcTc9h8h preflop exact (1,086,008 runouts) in ~0.8 s — 55.4873%, identical to a naive brute force |
 | Test coverage | 100% lines and functions |
 
 ## API
@@ -226,6 +261,7 @@ Results on Node 24, Apple M5:
 | Deck | `Deck`, `createDeck`, `shuffle`, `shuffled` |
 | Evaluation | `scoreHand`, `evaluateHand`, `compareHands`, `compareScores`, `winners`, `categoryOf`, `handName`, `describeScore`, `HandCategory`, `HandScore`, `HandResult` |
 | Short Deck | `ShortDeck`, `createShortDeck`, `scoreShortDeckHand`, `evaluateShortDeckHand`, `compareShortDeckHands`, `Game` (the `game` option of equity and ranges) |
+| Omaha | `scoreOmahaHand`, `evaluateOmahaHand`, `compareOmahaHands`, `OmahaHandResult`; `game: 'omaha'` in `calculateEquity` |
 | Equity | `calculateEquity`, `calculateRangeEquity`, `EquityOptions`, `EquityResult`, `RangeEquityResult`, `PlayerEquity` |
 | Ranges | `parseRange`, `comboClass`, `Combo`, `RangeOptions` |
 | Pots | `buildPots`, `settlePots`, `Contribution`, `Pot`, `SettledPot`, `Settlement`, `SettleOptions` |
@@ -235,7 +271,6 @@ Exports carry TSDoc comments, so your editor shows the details inline.
 
 ## Roadmap
 
-- Omaha (4 and 5 cards) evaluation
 - Run-it-twice settlement helpers
 
 Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

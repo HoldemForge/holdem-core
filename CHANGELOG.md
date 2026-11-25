@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 0.4.0 — Omaha
+
+- Evaluation: `scoreOmahaHand(hole, board)` (allocation-free), `evaluateOmahaHand` and `compareOmahaHands` for Omaha — exactly two hole cards plus exactly three board cards, ranked as in Hold'em — with 4, 5 or 6 hole cards and a board of 3 to 5 cards. Scores are the Hold'em scores of the five cards that play, so `categoryOf`, `handName`, `describeScore`, `winners` and `settlePots` work unchanged. `evaluateOmahaHand` returns an `OmahaHandResult`, which also lists the two hole cards and three board cards that play.
+- Equity: new option `game: 'omaha'` for `calculateEquity` (default still `'holdem'`); every hand has the same number of hole cards (4–6). `exactLimit` and `iterations` work as before, and with the default limit every Omaha spot is exact — heads-up preflop over 1,086,008 runouts.
+- Ranges: range notation describes two-card hands, so `parseRange` and `calculateRangeEquity` reject `game: 'omaha'` with `INVALID_ARGUMENT`.
+- Types: `Game` is now `'holdem' | 'short-deck' | 'omaha'`; code that switches over every `Game` needs an Omaha case.
+- Verification: `npm run verify:omaha` checks hand-written traps and random showdowns (4 hole cards on the river, plus 4–6 hole cards on the flop, turn and river) against an independent naive evaluator that tries every two-plus-three combination, after checking that evaluator against all 2,598,960 five-card hands; CI and the release workflow run it.
+- Hold'em and Short Deck are unchanged: every existing function returns the same results for the same input. Only the message for an unknown `game` now also lists `"omaha"`.
+
 ## 0.3.0 — Short Deck (6+ Hold'em)
 
 - Evaluation: `scoreShortDeckHand` (allocation-free, 5–7 cards), `evaluateShortDeckHand` and `compareShortDeckHands` for the 36-card deck — a flush beats a full house, a straight still beats three of a kind, and A-6-7-8-9 is the lowest straight (nine-high). Short-deck scores sit on their own scale above every Hold'em score; `categoryOf`, `handName` and `describeScore` read both.

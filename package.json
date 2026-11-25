@@ -1,7 +1,7 @@
 {
   "name": "holdem-core",
-  "version": "0.3.0",
-  "description": "Fast, zero-dependency Texas Hold'em and Short Deck (6+) toolkit in TypeScript: card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact equity and side-pot settlement.",
+  "version": "0.4.0",
+  "description": "Fast, zero-dependency Texas Hold'em, Short Deck (6+) and Omaha toolkit in TypeScript: card parsing, unbiased shuffling, 5–7 card and Omaha hand evaluation, hand ranges, exact equity and side-pot settlement.",
   "keywords": [
     "poker",
     "texas-holdem",
@@ -9,6 +9,8 @@
     "short-deck",
     "six-plus",
     "6-plus-holdem",
+    "omaha",
+    "plo",
     "hand-evaluator",
     "poker-hand-evaluator",
     "hand-range",
