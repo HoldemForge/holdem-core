@@ -33,7 +33,7 @@ const CATEGORY_NAMES = [
 export type HandScore = number;
 
 // ---------------------------------------------------------------------------
-// Lookup tables over 13-bit rank masks (bit r = rank r present). 3 × 8 KiB, built once.
+// Lookup tables over 13-bit rank masks (bit r = rank r present). 4 × 8 KiB, built once.
 
 const MASKS = 1 << 13;
 const HIGH_BIT = new Int8Array(MASKS);

@@ -16,6 +16,7 @@ npm run typecheck
 npm run coverage            # keeps coverage at 100% lines / functions
 npm run verify:exhaustive   # required if you touch the evaluator
 npm run verify:crosscheck   # required if you touch the evaluator
+npm run verify:short-deck   # required if you touch the evaluator or anything Short Deck
 npm run bench               # include before/after numbers for performance changes
 ```
 

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 — Short Deck (6+ Hold'em)
+
+- Evaluation: `scoreShortDeckHand` (allocation-free, 5–7 cards), `evaluateShortDeckHand` and `compareShortDeckHands` for the 36-card deck — a flush beats a full house, a straight still beats three of a kind, and A-6-7-8-9 is the lowest straight (nine-high). Short-deck scores sit on their own scale above every Hold'em score; `categoryOf`, `handName` and `describeScore` read both.
+- Deck: `createShortDeck` and `ShortDeck` (a `Deck` without the 2s–5s).
+- Equity and ranges: new option `game: 'short-deck'` for `calculateEquity`, `calculateRangeEquity` and `parseRange` (default `'holdem'`). In the short deck `random` is 630 hands; AA vs KK preflop is exact over 201,376 runouts (74.2576%).
+- Errors: new code `CARD_NOT_IN_DECK` for a 2–5 passed to the short deck; range tokens that need one are `INVALID_RANGE`.
+- Verification: `npm run verify:short-deck` checks all 376,992 five-card hands against the combinatorial totals, and all 8,347,680 seven-card hands plus 1,000,000 random showdowns against an independent naive evaluator (best of 21 five-card subsets); CI runs it.
+- Hold'em is unchanged: every existing function returns the same results for the same input.
+
 ## 0.2.0 — hand ranges
 
 - Ranges: `parseRange` reads standard notation — `QQ`, `AKs` / `AKo` / `AK`, `QQ+`, `ATs+`, `99-66`, `KTs-K8s`, `T9s-65s`, exact hands such as `AsKs`, and `random` — into distinct two-card combos; `comboClass` names a combo's class (`"AKs"`).
