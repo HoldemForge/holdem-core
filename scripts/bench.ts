@@ -4,7 +4,17 @@
  */
 import os from 'node:os';
 import pokersolver from 'pokersolver';
-import { Deck, calculateEquity, createSeededRandom, evaluateHand, formatCard, parseCards, scoreHand } from '../src/index.js';
+import {
+  Deck,
+  ShortDeck,
+  calculateEquity,
+  createSeededRandom,
+  evaluateHand,
+  formatCard,
+  parseCards,
+  scoreHand,
+  scoreShortDeckHand,
+} from '../src/index.js';
 
 const { Hand } = pokersolver;
 const random = createSeededRandom('bench');
@@ -40,4 +50,13 @@ console.log(`  AA vs KK preflop, exact (${aa.runouts.toLocaleString('en-US')} ru
 started = performance.now();
 const three = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc'), parseCards('7s 8s')]);
 console.log(`  3-way preflop, exact (${three.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms`);
+
+console.log('Short deck (6+ Hold\'em)');
+const shortHands = Array.from({ length: 1_000_000 }, () => new ShortDeck(random).deal(7));
+measure('holdem-core scoreShortDeckHand (7 cards)', shortHands.length, () => {
+  for (const h of shortHands) sink ^= scoreShortDeckHand(h);
+});
+started = performance.now();
+const sd = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')], { game: 'short-deck' });
+console.log(`  AA vs KK preflop, exact (${sd.runouts.toLocaleString('en-US')} runouts): ${(performance.now() - started).toFixed(0)} ms, AA equity ${(sd.players[0]!.equity * 100).toFixed(2)}%`);
 if (sink === 0.5) console.log(sink);

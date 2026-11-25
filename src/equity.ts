@@ -1,10 +1,16 @@
-import { assertDistinctCards, type Card } from './card.js';
+import { assertDistinctCards, assertShortDeckCards, type Card } from './card.js';
+import { isShortDeckGame, type Game } from './deck.js';
 import { HoldemError } from './errors.js';
-import { scoreHand } from './evaluate.js';
+import { scoreHand, scoreShortDeckHand } from './evaluate.js';
 import { secureRandom, type RandomSource } from './random.js';
 import { parseRange, type Combo } from './range.js';
 
 export interface EquityOptions {
+  /**
+   * `'holdem'` (default) or `'short-deck'`: 36 cards (sixes through aces), scored with
+   * {@link scoreShortDeckHand}. Every card passed in must then be a six or higher.
+   */
+  game?: Game;
   /** Known community cards (0–5). */
   board?: readonly Card[];
   /** Cards known to be out of the deck (mucked, burned, seen). */
@@ -49,6 +55,7 @@ function binomial(n: number, k: number): number {
 }
 
 interface Settings {
+  shortDeck: boolean;
   board: readonly Card[];
   dead: readonly Card[];
   exactLimit: number;
@@ -58,6 +65,7 @@ interface Settings {
 
 function readOptions(players: number, options: EquityOptions): Settings {
   const settings = {
+    shortDeck: isShortDeckGame(options.game),
     board: options.board ?? [],
     dead: options.dead ?? [],
     exactLimit: options.exactLimit ?? 2_000_000,
@@ -90,6 +98,7 @@ class Showdown {
   constructor(
     private readonly players: number,
     board: readonly Card[],
+    private readonly shortDeck: boolean,
   ) {
     this.seven = Array.from({ length: players }, () => {
       const cards = new Array<Card>(7);
@@ -111,11 +120,11 @@ class Showdown {
 
   /** Scores the current seven cards of every player and credits the winners. */
   settle(): void {
-    const { players, seven, scores, wins, ties, shares } = this;
+    const { players, seven, scores, wins, ties, shares, shortDeck } = this;
     let best = -1;
     let count = 0;
     for (let p = 0; p < players; p++) {
-      const s = scoreHand(seven[p]!);
+      const s = shortDeck ? scoreShortDeckHand(seven[p]!) : scoreHand(seven[p]!);
       scores[p] = s;
       if (s > best) {
         best = s;
@@ -179,28 +188,33 @@ class Showdown {
   }
 }
 
+/** First card of the deck: `0` for Hold'em, `16` (the six of clubs) for the short deck. */
+const firstCard = (shortDeck: boolean): Card => (shortDeck ? 16 : 0);
+
 /**
- * Win / tie / equity of Texas Hold'em hands (2 hole cards each) against each other.
+ * Win / tie / equity of Texas Hold'em hands (2 hole cards each) against each other —
+ * or of short-deck hands with `{ game: 'short-deck' }`.
  *
  * ```ts
  * calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]).players[0].equity // ≈ 0.82, exact
+ * calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')], { game: 'short-deck' }); // 201,376 runouts, exact
  * ```
- * @throws {HoldemError} `INVALID_ARGUMENT` | `INVALID_CARD` | `DUPLICATE_CARD`
+ * @throws {HoldemError} `INVALID_ARGUMENT` | `INVALID_CARD` | `DUPLICATE_CARD` | `CARD_NOT_IN_DECK` | `NOT_ENOUGH_CARDS`
  */
 export function calculateEquity(hands: ReadonlyArray<readonly Card[]>, options: EquityOptions = {}): EquityResult {
-  const { board, dead, exactLimit, iterations, random } = readOptions(hands.length, options);
+  const { shortDeck, board, dead, exactLimit, iterations, random } = readOptions(hands.length, options);
   hands.forEach((hand, i) => {
     if (hand.length !== 2) throw new HoldemError('INVALID_ARGUMENT', `Hand ${i} must have exactly 2 cards, got ${hand.length}`);
   });
-  assertDistinctCards(...hands, board, dead);
+  (shortDeck ? assertShortDeckCards : assertDistinctCards)(...hands, board, dead);
 
   const used = new Set<Card>([...hands.flat(), ...board, ...dead]);
   const stub: Card[] = [];
-  for (let c = 0; c < 52; c++) if (!used.has(c)) stub.push(c);
+  for (let c = firstCard(shortDeck); c < 52; c++) if (!used.has(c)) stub.push(c);
   const missing = 5 - board.length;
   if (stub.length < missing) throw new HoldemError('NOT_ENOUGH_CARDS', 'Not enough cards left to complete the board');
 
-  const table = new Showdown(hands.length, board);
+  const table = new Showdown(hands.length, board, shortDeck);
   hands.forEach((hand, p) => {
     table.seven[p]![0] = hand[0]!;
     table.seven[p]![1] = hand[1]!;
@@ -221,15 +235,15 @@ export function calculateEquity(hands: ReadonlyArray<readonly Card[]>, options: 
 /** Consecutive clashing deals tolerated before giving up on sampling. */
 const MAX_REJECTIONS = 100_000;
 
-function toCombos(range: string | ReadonlyArray<readonly Card[]>, index: number): Combo[] {
-  if (typeof range === 'string') return parseRange(range);
+function toCombos(range: string | ReadonlyArray<readonly Card[]>, index: number, shortDeck: boolean): Combo[] {
+  if (typeof range === 'string') return parseRange(range, { game: shortDeck ? 'short-deck' : 'holdem' });
   const seen = new Set<number>();
   const combos: Combo[] = [];
   for (const hand of range) {
     if (hand.length !== 2) {
       throw new HoldemError('INVALID_HAND_SIZE', `Range ${index} has a hand with ${hand.length} cards; each needs exactly 2`);
     }
-    assertDistinctCards(hand);
+    (shortDeck ? assertShortDeckCards : assertDistinctCards)(hand);
     const combo: Combo = hand[0]! > hand[1]! ? [hand[0]!, hand[1]!] : [hand[1]!, hand[0]!];
     const key = combo[0] * 52 + combo[1];
     if (seen.has(key)) continue;
@@ -245,30 +259,33 @@ function toCombos(range: string | ReadonlyArray<readonly Card[]>, index: number)
  * Each range is range notation (see {@link parseRange}) such as `'QQ+, AKs'`, an exact hand such as
  * `'AsKs'`, or an array of two-card hands. Every way of dealing one hand to each player without a
  * shared card is equally likely — the usual card-removal convention of equity calculators.
+ * With `{ game: 'short-deck' }` ranges are read in the 36-card deck (`random` is 630 hands) and a
+ * 2–5 anywhere is an error.
  *
  * ```ts
  * calculateRangeEquity(['AA', 'random']).players[0].equity // ≈ 0.852
  * calculateRangeEquity(['QQ+, AKs', 'JJ-99, AQs'], { board: parseCards('Kh 7d 2c') });
+ * calculateRangeEquity(['AA', 'KK, AKs'], { game: 'short-deck' }); // exact
  * ```
  *
  * `exactLimit` counts deals × runouts: small ranges, and most ranges once the turn or river is
  * known, are enumerated exactly; larger ones are estimated with `iterations` random deals.
  * Random deals that share a card are redrawn, so sampling slows down when many players hold
  * overlapping ranges (ten random hands take a few seconds at the default 200,000 iterations).
- * @throws {HoldemError} `INVALID_ARGUMENT` | `INVALID_RANGE` | `INVALID_HAND_SIZE` | `INVALID_CARD` | `DUPLICATE_CARD` | `NOT_ENOUGH_CARDS`
+ * @throws {HoldemError} `INVALID_ARGUMENT` | `INVALID_RANGE` | `INVALID_HAND_SIZE` | `INVALID_CARD` | `DUPLICATE_CARD` | `CARD_NOT_IN_DECK` | `NOT_ENOUGH_CARDS`
  */
 export function calculateRangeEquity(
   ranges: ReadonlyArray<string | ReadonlyArray<readonly Card[]>>,
   options: EquityOptions = {},
 ): RangeEquityResult {
-  const { board, dead, exactLimit, iterations, random } = readOptions(ranges.length, options);
-  assertDistinctCards(board, dead);
+  const { shortDeck, board, dead, exactLimit, iterations, random } = readOptions(ranges.length, options);
+  (shortDeck ? assertShortDeckCards : assertDistinctCards)(board, dead);
 
   const blocked = new Uint8Array(52);
   for (const c of board) blocked[c] = 1;
   for (const c of dead) blocked[c] = 1;
   const lists = ranges.map((range, i) => {
-    const live = toCombos(range, i).filter(([a, b]) => !blocked[a] && !blocked[b]);
+    const live = toCombos(range, i, shortDeck).filter(([a, b]) => !blocked[a] && !blocked[b]);
     if (live.length === 0) {
       throw new HoldemError('INVALID_RANGE', `Range ${i} has no hands left once the board and dead cards are removed`);
     }
@@ -277,7 +294,7 @@ export function calculateRangeEquity(
 
   const players = lists.length;
   const base: Card[] = [];
-  for (let c = 0; c < 52; c++) if (!blocked[c]) base.push(c);
+  for (let c = firstCard(shortDeck); c < 52; c++) if (!blocked[c]) base.push(c);
   const missing = 5 - board.length;
   const left = base.length - 2 * players;
   if (left < missing) throw new HoldemError('NOT_ENOUGH_CARDS', 'Not enough cards left to complete the board');
@@ -312,7 +329,7 @@ export function calculateRangeEquity(
   }
   const exact = deals <= cap;
 
-  const table = new Showdown(players, board);
+  const table = new Showdown(players, board, shortDeck);
   const seat = (): void => {
     for (let p = 0; p < players; p++) {
       const [a, b] = lists[p]![pick[p]!]!;

@@ -15,7 +15,7 @@ export {
   assertDistinctCards,
 } from './card.js';
 export { type RandomSource, secureRandom, createSecureRandom, createSeededRandom } from './random.js';
-export { createDeck, createShortDeck, shuffle, shuffled, Deck, ShortDeck } from './deck.js';
+export { type Game, createDeck, createShortDeck, shuffle, shuffled, Deck, ShortDeck } from './deck.js';
 export {
   HandCategory,
   type HandScore,
@@ -32,7 +32,7 @@ export {
   handName,
   describeScore,
 } from './evaluate.js';
-export { type Combo, parseRange, comboClass } from './range.js';
+export { type Combo, type RangeOptions, parseRange, comboClass } from './range.js';
 export {
   type EquityOptions,
   type PlayerEquity,
