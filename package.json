@@ -21,7 +21,7 @@
   ],
   "license": "MIT",
   "author": "HoldemForge <hello@holdemforge.com> (https://holdemforge.com)",
-  "homepage": "https://github.com/HoldemForge/holdem-core#readme",
+  "homepage": "https://holdemforge.com/poker-odds-calculator/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/HoldemForge/holdem-core.git"

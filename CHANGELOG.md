@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The project follows [Se
 - Errors: new code `CARD_NOT_IN_DECK` for a 2–5 passed to the short deck; range tokens that need one are `INVALID_RANGE`.
 - Verification: `npm run verify:short-deck` checks all 376,992 five-card hands against the combinatorial totals, and all 8,347,680 seven-card hands plus 1,000,000 random showdowns against an independent naive evaluator (best of 21 five-card subsets); CI runs it.
 - Hold'em is unchanged: every existing function returns the same results for the same input.
+- Package homepage now points to the free online odds calculator built on this library (https://holdemforge.com/poker-odds-calculator/).
 
 ## 0.2.0 — hand ranges
 
