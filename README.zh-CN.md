@@ -3,6 +3,8 @@
 **快速、零依赖的德州扑克工具库（TypeScript / JavaScript），内置短牌（Short Deck / 6+ 德州）和奥马哈（Omaha）。**
 提供牌面解析、无偏洗牌、5–7 张牌型判断、手牌范围、精确胜率和边池结算，全部经过穷举验证。
 
+**在线试用**：免费的[扑克胜率计算器](https://holdemforge.com/zh/poker-odds-calculator/)在浏览器里直接运行 holdem-core，支持德州扑克、短牌和奥马哈，可安装、断网能用（[源码](https://github.com/HoldemForge/poker-odds-calculator)）。
+
 [English](README.md)
 
 ```ts

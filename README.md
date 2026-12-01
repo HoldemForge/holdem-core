@@ -9,6 +9,8 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 ![types](https://img.shields.io/badge/types-included-blue.svg)
 
+**Try it online:** the free [Poker Odds Calculator](https://holdemforge.com/poker-odds-calculator/) runs holdem-core in your browser — Texas Hold'em, Short Deck and Omaha, installable and offline ([source](https://github.com/HoldemForge/poker-odds-calculator)).
+
 [中文说明](README.zh-CN.md)
 
 ```ts
