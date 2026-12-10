@@ -11,7 +11,9 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 
 **Try it online:** the free [Poker Odds Calculator](https://holdemforge.com/poker-odds-calculator/) runs holdem-core in your browser — Texas Hold'em, Short Deck and Omaha, installable and offline ([source](https://github.com/HoldemForge/poker-odds-calculator)).
 
-[中文说明](README.zh-CN.md)
+**Data computed with it:** [poker-starting-hand-equity](https://github.com/HoldemForge/poker-starting-hand-equity) — the preflop all-in equity of every Hold'em and Short Deck starting hand at 2 to 9 players, reproducible byte for byte ([see it as a chart](https://holdemforge.com/poker-starting-hand-chart/)).
+
+[简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md)
 
 ```ts
 import { parseCards, evaluateHand, calculateEquity, calculateRangeEquity, settlePots } from 'holdem-core';

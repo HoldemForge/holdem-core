@@ -5,7 +5,9 @@
 
 **在线试用**：免费的[扑克胜率计算器](https://holdemforge.com/zh/poker-odds-calculator/)在浏览器里直接运行 holdem-core，支持德州扑克、短牌和奥马哈，可安装、断网能用（[源码](https://github.com/HoldemForge/poker-odds-calculator)）。
 
-[English](README.md)
+**用它算出的数据**：[poker-starting-hand-equity](https://github.com/HoldemForge/poker-starting-hand-equity)——德州扑克和短牌每一手起手牌在 2～9 人桌的翻牌前全押胜率，由 holdem-core 计算，可以逐字节复现（[看胜率表](https://holdemforge.com/zh/poker-starting-hand-chart/)）。
+
+[English](README.md) · [繁體中文](README.zh-Hant.md)
 
 ```ts
 import { parseCards, evaluateHand, calculateEquity, calculateRangeEquity, settlePots } from 'holdem-core';
