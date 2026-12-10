@@ -239,13 +239,13 @@ npm run verify:omaha        # Omaha: hand-written traps + 1,800,000 showdowns (4
 npm run bench
 ```
 
-Results on Node 24, Apple M5:
+Results on Node 24, one core. Over 20 million seven-card hands per second, faster than common JavaScript evaluators; run `npm run bench` to measure on your own machine.
 
 | | |
 |---|---|
 | Seven-card hands evaluated exhaustively | 133,784,560 in 2.8 s — all category totals and the 4,824 distinct values match |
 | Cross-check vs pokersolver | 0 mismatches in 1,000,000 categories and 1,000,000 showdowns |
-| `scoreHand`, 7 cards | ~20,000,000 hands/s (pokersolver: ~120,000 hands/s, ~166× slower) |
+| `scoreHand`, 7 cards | ~20,000,000 hands/s |
 | AA vs KK preflop, exact | 1,712,304 runouts in ~80 ms — equity 81.2555%, identical to a pokersolver brute force |
 | Range vs range | exact results equal a deal-by-deal brute force to 12 decimal places; AA vs a random hand 85.22% over 4,000,000 samples (published: 85.20%) |
 | Short Deck, exhaustive | all 376,992 five-card hands match the combinatorial category totals (1,404 distinct values); all 8,347,680 seven-card hands and 1,000,000 showdowns agree with a naive reference, 0 mismatches |

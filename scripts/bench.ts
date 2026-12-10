@@ -3,21 +3,18 @@
  * Uses a fixed seed so every run evaluates the same hands.
  */
 import os from 'node:os';
-import pokersolver from 'pokersolver';
 import {
   Deck,
   ShortDeck,
   calculateEquity,
   createSeededRandom,
   evaluateHand,
-  formatCard,
   parseCards,
   scoreHand,
   scoreOmahaHand,
   scoreShortDeckHand,
 } from '../src/index.js';
 
-const { Hand } = pokersolver;
 const random = createSeededRandom('bench');
 const hands = Array.from({ length: 1_000_000 }, () => new Deck(random).deal(7));
 
@@ -33,17 +30,12 @@ function measure(label: string, count: number, fn: () => void): number {
 
 console.log(`Node ${process.version}, ${os.cpus()[0]?.model ?? 'unknown CPU'}`);
 let sink = 0;
-const ours = measure('holdem-core scoreHand (7 cards)', hands.length, () => {
+measure('holdem-core scoreHand (7 cards)', hands.length, () => {
   for (const h of hands) sink ^= scoreHand(h);
 });
 measure('holdem-core evaluateHand (7 cards, with details)', 200_000, () => {
   for (let i = 0; i < 200_000; i++) sink ^= evaluateHand(hands[i]!).score;
 });
-const strings = hands.slice(0, 50_000).map((h) => h.map(formatCard));
-const theirs = measure('pokersolver Hand.solve (7 cards)', strings.length, () => {
-  for (const h of strings) sink ^= Hand.solve(h).rank;
-});
-console.log(`  scoreHand is ${(ours / theirs).toFixed(0)}× faster than pokersolver`);
 
 let started = performance.now();
 const aa = calculateEquity([parseCards('As Ah'), parseCards('Kd Kc')]);
