@@ -2,6 +2,8 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+[简体中文](CHANGELOG.zh-CN.md) · [繁體中文](CHANGELOG.zh-Hant.md)
+
 ## 0.4.0 — Omaha
 
 - Evaluation: `scoreOmahaHand(hole, board)` (allocation-free), `evaluateOmahaHand` and `compareOmahaHands` for Omaha — exactly two hole cards plus exactly three board cards, ranked as in Hold'em — with 4, 5 or 6 hole cards and a board of 3 to 5 cards. Scores are the Hold'em scores of the five cards that play, so `categoryOf`, `handName`, `describeScore`, `winners` and `settlePots` work unchanged. `evaluateOmahaHand` returns an `OmahaHandResult`, which also lists the two hole cards and three board cards that play.
