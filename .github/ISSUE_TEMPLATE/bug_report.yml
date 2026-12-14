@@ -1,0 +1,42 @@
+name: Bug report
+description: Something is wrong or does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please check the [open issues](https://github.com/HoldemForge/holdem-core/issues) first.
+        > English or Chinese (简体 / 繁體) are both fine. 中文也可以。
+  - type: input
+    id: version
+    attributes:
+      label: holdem-core version
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code or cards that show the problem
+      description: The smallest example you can make. Cards as text, e.g. `As Kd 7h 7c 2s 9d Td`.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What you got
+      description: Include the full error message and its `code`, if any.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Runtime
+      placeholder: "Node 24.1 on Linux / Chrome 140"
