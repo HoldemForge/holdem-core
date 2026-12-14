@@ -9,6 +9,8 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 ![types](https://img.shields.io/badge/types-included-blue.svg)
 
+<a href="https://holdemforge.com/poker-odds-calculator/"><img src="docs/odds-calculator.gif" alt="Odds calculator built on holdem-core: aces against kings before the flop, then a king on the flop" width="720"></a>
+
 **Try it online:** the free [Poker Odds Calculator](https://holdemforge.com/poker-odds-calculator/) runs holdem-core in your browser — Texas Hold'em, Short Deck and Omaha, installable and offline ([source](https://github.com/HoldemForge/poker-odds-calculator)).
 
 **Data computed with it:** [poker-starting-hand-equity](https://github.com/HoldemForge/poker-starting-hand-equity) — the preflop all-in equity of every Hold'em and Short Deck starting hand at 2 to 9 players, reproducible byte for byte ([see it as a chart](https://holdemforge.com/poker-starting-hand-chart/)).

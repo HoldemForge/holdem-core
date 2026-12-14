@@ -3,6 +3,8 @@
 **快速、零依赖的德州扑克工具库（TypeScript / JavaScript），内置短牌（Short Deck / 6+ 德州）和奥马哈（Omaha）。**
 提供牌面解析、无偏洗牌、5–7 张牌型判断、手牌范围、精确胜率和边池结算，全部经过穷举验证。
 
+<a href="https://holdemforge.com/zh/poker-odds-calculator/"><img src="docs/odds-calculator.gif" alt="基于 holdem-core 的胜率计算器：翻牌前 AA 对 KK，翻牌发出一张 K 后胜率反转" width="720"></a>
+
 **在线试用**：免费的[扑克胜率计算器](https://holdemforge.com/zh/poker-odds-calculator/)在浏览器里直接运行 holdem-core，支持德州扑克、短牌和奥马哈，可安装、断网能用（[源码](https://github.com/HoldemForge/poker-odds-calculator)）。
 
 **用它算出的数据**：[poker-starting-hand-equity](https://github.com/HoldemForge/poker-starting-hand-equity)——德州扑克和短牌每一手起手牌在 2～9 人桌的翻牌前全押胜率，由 holdem-core 计算，可以逐字节复现（[看胜率表](https://holdemforge.com/zh/poker-starting-hand-chart/)）。
