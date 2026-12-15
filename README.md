@@ -9,7 +9,7 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 ![types](https://img.shields.io/badge/types-included-blue.svg)
 
-<a href="https://holdemforge.com/poker-odds-calculator/"><img src="docs/odds-calculator.gif" alt="Odds calculator built on holdem-core: aces against kings before the flop, then a king on the flop" width="720"></a>
+<a href="https://holdemforge.com/poker-odds-calculator/"><img src="https://raw.githubusercontent.com/HoldemForge/holdem-core/main/docs/odds-calculator.gif" alt="Odds calculator built on holdem-core: aces against kings before the flop, then a king on the flop" width="720"></a>
 
 **Try it online:** the free [Poker Odds Calculator](https://holdemforge.com/poker-odds-calculator/) runs holdem-core in your browser — Texas Hold'em, Short Deck and Omaha, installable and offline ([source](https://github.com/HoldemForge/poker-odds-calculator)).
 
@@ -39,7 +39,7 @@ settlePots(
 ## Why holdem-core
 
 - **Correct, and proven.** Every one of the **133,784,560** seven-card hands is evaluated in CI and matches the published category totals. 1,000,000 random hands and 1,000,000 showdowns agree with [pokersolver](https://www.npmjs.com/package/pokersolver) with zero mismatches.
-- **Fast.** About **20 million** 7-card evaluations per second on one core — no 21-combination loop, no allocations, no giant lookup files (≈ 32 KB of tables built at load).
+- **Fast and light.** About **20 million** 7-card evaluations per second on one core, about 160 times as fast as pokersolver. Importing only the evaluator adds 3.4 KB to a browser bundle (the whole library is 21 KB minified), and there are no giant lookup files: about 32 KB of tables are built at load. See the [comparison with other evaluators](#compared-with-other-javascript-evaluators).
 - **Complete for real games.** Side pots, folded chips, uncalled bets and odd-chip rules are handled; every settlement is checked to be zero-sum.
 - **Ranges, not just hands.** Standard notation (`QQ+`, `AKs`, `T9s-65s`, `random`) with card removal; range-vs-range equity is exact whenever it can be enumerated and matches a deal-by-deal brute force.
 - **Short Deck too.** 6+ Hold'em with its own rules — 36 cards, flush over full house, A-6-7-8-9 as the lowest straight — for evaluation, dealing, equity and ranges. All 8,347,680 seven-card hands are checked against an independent naive evaluator.
@@ -243,7 +243,7 @@ npm run verify:omaha        # Omaha: hand-written traps + 1,800,000 showdowns (4
 npm run bench
 ```
 
-Results on Node 24, one core. Over 20 million seven-card hands per second, faster than common JavaScript evaluators; run `npm run bench` to measure on your own machine.
+Results on Node 24, one core; run `npm run bench` to measure on your own machine.
 
 | | |
 |---|---|
@@ -257,6 +257,26 @@ Results on Node 24, one core. Over 20 million seven-card hands per second, faste
 | Omaha, cross-check | 3,000,000 four-card showdowns on the river and 2,400,000 more with 4–6 hole cards on the flop, turn and river agree with a naive reference that tries every two-plus-three combination: 0 mismatches; 13 hand-written traps pass |
 | Omaha speed | `scoreOmahaHand` ~1,700,000 hands/s (4 + 5 cards, 60 combinations each); AsAhKdQd vs JcTc9h8h preflop exact (1,086,008 runouts) in ~0.8 s — 55.4873%, identical to a naive brute force |
 | Test coverage | 100% lines and functions |
+
+### Compared with other JavaScript evaluators
+
+Same machine, Node 24, one thread. 1,000,000 random seven-card hands (50,000 for pokersolver), each library called through its fastest documented function with the cards already in its own format; median of 5 runs. In 20,000 test showdowns every library picks the same winner as holdem-core. Browser size is the minified bundle when only the evaluator is imported.
+
+| Library | 7-card hands/s | Browser size | Memory after loading |
+|---|---|---|---|
+| [@pokertools/evaluator](https://www.npmjs.com/package/@pokertools/evaluator) 2.1.2 | ~30 M | 383 KB | ~3 MB |
+| [phe](https://www.npmjs.com/package/phe) 0.6.0 | ~26 M | 382 KB | ~3 MB |
+| **holdem-core** | **~20 M** | **3.4 KB** (whole library 21 KB) | **~1 MB** |
+| [poker-evaluator](https://www.npmjs.com/package/poker-evaluator) 2.1.1 | ~7 M | Node only (124 MB lookup file) | ~125 MB |
+| [pokersolver](https://www.npmjs.com/package/pokersolver) 2.1.4 | ~0.12 M | 28 KB | < 1 MB |
+| [poker-hand-evaluator](https://www.npmjs.com/package/poker-hand-evaluator) 1.0.1 | 5 cards only | 98 KB | ~1 MB |
+
+The two lookup-table evaluators are 1.25 to 1.5 times faster. holdem-core is about 100 times smaller in a web page and also covers equity, ranges, Short Deck, Omaha and side-pot settlement in the same package. To run the comparison yourself (Node 24):
+
+```sh
+npm install --no-save phe@0.6.0 @pokertools/evaluator@2.1.2 poker-evaluator@2.1.1 poker-hand-evaluator@1.0.1
+npm run bench:compare
+```
 
 ## API
 

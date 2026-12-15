@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The project follows [Se
 
 [简体中文](CHANGELOG.zh-CN.md) · [繁體中文](CHANGELOG.zh-Hant.md)
 
+## 0.4.1 — Documentation
+
+- No changes to the library code. README: a speed, browser-size and memory comparison with five other JavaScript evaluators, and a script to reproduce it (`npm run bench:compare`). The npm page now shows the current README.
+
 ## 0.4.0 — Omaha
 
 - Evaluation: `scoreOmahaHand(hole, board)` (allocation-free), `evaluateOmahaHand` and `compareOmahaHands` for Omaha — exactly two hole cards plus exactly three board cards, ranked as in Hold'em — with 4, 5 or 6 hole cards and a board of 3 to 5 cards. Scores are the Hold'em scores of the five cards that play, so `categoryOf`, `handName`, `describeScore`, `winners` and `settlePots` work unchanged. `evaluateOmahaHand` returns an `OmahaHandResult`, which also lists the two hole cards and three board cards that play.

@@ -33,7 +33,7 @@ settlePots(
 ## 特點
 
 - **結果可驗證。** 持續整合中窮舉全部 **133,784,560** 種七張牌組合，各牌型數量與理論值完全一致；隨機抽取 100 萬手牌和 100 萬次攤牌，與 [pokersolver](https://www.npmjs.com/package/pokersolver) 對比，結果零差異。
-- **速度快。** 單核每秒約 **2000 萬** 次七張牌判斷：無需列舉 21 種組合，計算過程零記憶體分配，也不依賴幾十 MB 的查詢表（啟動時僅生成約 32 KB）。
+- **又快又小。** 單核每秒約 **2000 萬** 次七張牌判斷，是 pokersolver 的 160 多倍。只引入比牌函式時，網頁打包只增加 3.4 KB（整個庫壓縮後 21 KB）；也不依賴巨大的查詢表，啟動時只生成約 32 KB。見[和其他評估庫的對比](#和其他-javascript-評估庫對比)。
 - **覆蓋真實牌局。** 邊池、棄牌玩家已投入的籌碼、無人跟注時的退還、平分時的零頭分配都已處理；每次結算都會校驗所有人輸贏合計為零。
 - **支援手牌範圍。** 通用寫法（`QQ+`、`AKs`、`T9s-65s`、`random`），自動扣除撞牌；範圍對範圍的勝率能窮舉時給精確值，並與逐個發法硬算的結果核對一致。
 - **支援短牌。** 6+ 德州按自己的規則來：36 張牌、同花大於葫蘆、A-6-7-8-9 是最小的順子；比牌、發牌、勝率、手牌範圍都能用。全部 8,347,680 種七張牌都與一個獨立寫的樸素判牌程式核對過。
@@ -71,7 +71,7 @@ npm run verify:omaha        # 奧馬哈：手寫陷阱牌例 + 180 萬次攤牌�
 npm run bench
 ```
 
-Node 24 單核結果。單核每秒判斷 2000 多萬手七張牌，快於常見的 JavaScript 開源評估庫；執行 `npm run bench` 可以在自己的電腦上測。
+Node 24 單核結果；執行 `npm run bench` 可以在自己的電腦上測。
 
 | | |
 |---|---|
@@ -85,6 +85,26 @@ Node 24 單核結果。單核每秒判斷 2000 多萬手七張牌，快於常見
 | 奧馬哈對比 | 300 萬次四張底牌河牌攤牌，另加 240 萬次 4～6 張底牌在翻牌、轉牌、河牌的攤牌，與逐個試遍「兩張底牌 + 三張公共牌」組合的樸素參考實現對比，0 處不一致；13 個手寫陷阱牌例全部通過 |
 | 奧馬哈速度 | `scoreOmahaHand` 約每秒 170 萬手（4 + 5 張，每手 60 種組合）；AsAhKdQd 對 JcTc9h8h 翻前精確勝率（1,086,008 種公共牌）約 0.8 秒，55.4873%，與樸素窮舉結果完全相同 |
 | 測試覆蓋率 | 程式碼行、函式 100% |
+
+### 和其他 JavaScript 評估庫對比
+
+同一台機器、Node 24、單執行緒。100 萬手隨機七張牌（pokersolver 太慢，用 5 萬手），每個庫都用它文件裡最快的函式，牌事先轉成它自己的格式；測 5 次取中位數。在 2 萬次測試攤牌裡，每個庫判出的贏家都和 holdem-core 一致。網頁體積是只引入比牌函式時，打包壓縮後的大小。
+
+| 庫 | 七張牌每秒 | 網頁體積 | 載入後記憶體 |
+|---|---|---|---|
+| [@pokertools/evaluator](https://www.npmjs.com/package/@pokertools/evaluator) 2.1.2 | 約 3000 萬 | 383 KB | 約 3 MB |
+| [phe](https://www.npmjs.com/package/phe) 0.6.0 | 約 2600 萬 | 382 KB | 約 3 MB |
+| **holdem-core** | **約 2000 萬** | **3.4 KB**（整個庫 21 KB） | **約 1 MB** |
+| [poker-evaluator](https://www.npmjs.com/package/poker-evaluator) 2.1.1 | 約 700 萬 | 只能在 Node 用（124 MB 查詢表檔案） | 約 125 MB |
+| [pokersolver](https://www.npmjs.com/package/pokersolver) 2.1.4 | 約 12 萬 | 28 KB | 不到 1 MB |
+| [poker-hand-evaluator](https://www.npmjs.com/package/poker-hand-evaluator) 1.0.1 | 只支援五張 | 98 KB | 約 1 MB |
+
+兩個查表型的評估庫比 holdem-core 快 1.25～1.5 倍；holdem-core 放進網頁小約 100 倍，而且同一個包裡還有勝率、手牌範圍、短牌、奧馬哈和邊池結算。自己跑這個對比（需要 Node 24）：
+
+```sh
+npm install --no-save phe@0.6.0 @pokertools/evaluator@2.1.2 poker-evaluator@2.1.1 poker-hand-evaluator@1.0.1
+npm run bench:compare
+```
 
 ## 需要完整的德州撲克平台？
 

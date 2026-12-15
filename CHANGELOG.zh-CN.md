@@ -2,6 +2,10 @@
 
 本项目所有值得一提的改动都记在这里，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。[English](CHANGELOG.md) · [繁體中文](CHANGELOG.zh-Hant.md)
 
+## 0.4.1 — 文档
+
+- 库的代码没有改动。说明里加了和另外 5 个 JavaScript 比牌库的速度、网页体积和内存对比，以及复现用的脚本（`npm run bench:compare`）。npm 页面换成最新的说明。
+
 ## 0.4.0 — 奥马哈
 
 - 比牌：新增 `scoreOmahaHand(hole, board)`（零内存分配）、`evaluateOmahaHand` 和 `compareOmahaHands`。奥马哈必须**正好用 2 张底牌 + 3 张公共牌**组牌，牌型大小同德州；支持 4、5、6 张底牌，公共牌 3～5 张。分数就是实际组成的那五张牌的德州分数，所以 `categoryOf`、`handName`、`describeScore`、`winners`、`settlePots` 不用改就能用。`evaluateOmahaHand` 返回 `OmahaHandResult`，还会列出用了哪两张底牌、哪三张公共牌。
