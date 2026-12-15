@@ -2,6 +2,11 @@
 
 本项目所有值得一提的改动都记在这里，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。[English](CHANGELOG.md) · [繁體中文](CHANGELOG.zh-Hant.md)
 
+## 1.0.0 — 接口稳定
+
+- 从这个版本起接口稳定：以后会让现有代码出错的改动，只会出现在新的主版本里。库的代码和 0.4.1 相同。
+- npm 页面改为显示英文说明；简体、繁体中文说明改名为 `README_zh-CN.md`、`README_zh-Hant.md`。
+
 ## 0.4.1 — 文档
 
 - 库的代码没有改动。说明里加了和另外 5 个 JavaScript 比牌库的速度、网页体积和内存对比，以及复现用的脚本（`npm run bench:compare`）。npm 页面换成最新的说明。

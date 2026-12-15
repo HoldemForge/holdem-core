@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The project follows [Se
 
 [简体中文](CHANGELOG.zh-CN.md) · [繁體中文](CHANGELOG.zh-Hant.md)
 
+## 1.0.0 — Stable API
+
+- The API is now stable: from this version on, changes that would break existing code only come with a new major version. The library code is the same as 0.4.1.
+- The npm page now shows the English README; the Simplified and Traditional Chinese READMEs are renamed `README_zh-CN.md` and `README_zh-Hant.md`.
+
 ## 0.4.1 — Documentation
 
 - No changes to the library code. README: a speed, browser-size and memory comparison with five other JavaScript evaluators, and a script to reproduce it (`npm run bench:compare`). The npm page now shows the current README.

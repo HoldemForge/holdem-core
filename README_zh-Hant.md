@@ -9,7 +9,7 @@
 
 **用它算出的資料**：[poker-starting-hand-equity](https://github.com/HoldemForge/poker-starting-hand-equity)——德州撲克和短牌每一手起手牌在 2～9 人桌的翻牌前全押勝率，由 holdem-core 計算，可以逐位元組重現（[看勝率表](https://holdemforge.com/zh-hant/poker-starting-hand-chart/)）。
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [简体中文](README_zh-CN.md)
 
 ```ts
 import { parseCards, evaluateHand, calculateEquity, calculateRangeEquity, settlePots } from 'holdem-core';
