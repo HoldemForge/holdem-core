@@ -3,6 +3,14 @@
 **快速、零依赖的德州扑克工具库（TypeScript / JavaScript），内置短牌（Short Deck / 6+ 德州）和奥马哈（Omaha）。**
 提供牌面解析、无偏洗牌、5–7 张牌型判断、手牌范围、精确胜率和边池结算，全部经过穷举验证。
 
+[![CI](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml/badge.svg)](https://github.com/HoldemForge/holdem-core/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/holdem-core.svg)](https://www.npmjs.com/package/holdem-core)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+![types](https://img.shields.io/badge/types-included-blue.svg)
+![node](https://img.shields.io/node/v/holdem-core.svg)
+![evaluator size](https://img.shields.io/badge/evaluator-3.4_KB-brightgreen.svg)
+
 <a href="https://holdemforge.com/zh/poker-odds-calculator/"><img src="docs/odds-calculator.gif" alt="基于 holdem-core 的胜率计算器：翻牌前 AA 对 KK，翻牌发出一张 K 后胜率反转" width="720"></a>
 
 **在线试用**：免费的[扑克胜率计算器](https://holdemforge.com/zh/poker-odds-calculator/)在浏览器里直接运行 holdem-core，支持德州扑克、短牌和奥马哈，可安装、断网能用（[源码](https://github.com/HoldemForge/poker-odds-calculator)）。
@@ -48,6 +56,8 @@ npm install holdem-core
 ```
 
 ## 用法
+
+能直接运行的示例在 [examples/](examples/)。
 
 完整示例见 [英文说明](README.md#usage)，要点：
 

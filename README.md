@@ -8,6 +8,8 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 ![types](https://img.shields.io/badge/types-included-blue.svg)
+![node](https://img.shields.io/node/v/holdem-core.svg)
+![evaluator size](https://img.shields.io/badge/evaluator-3.4_KB-brightgreen.svg)
 
 <a href="https://holdemforge.com/poker-odds-calculator/"><img src="https://raw.githubusercontent.com/HoldemForge/holdem-core/main/docs/odds-calculator.gif" alt="Odds calculator built on holdem-core: aces against kings before the flop, then a king on the flop" width="720"></a>
 
@@ -54,6 +56,8 @@ npm install holdem-core
 ```
 
 ## Usage
+
+Runnable versions of these snippets are in [examples/](examples/).
 
 ### Cards
 

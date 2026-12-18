@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use holdem-core in your work, please cite it as below."
+title: "holdem-core: Texas Hold'em, Short Deck and Omaha toolkit for TypeScript and JavaScript"
+type: software
+authors:
+  - name: HoldemForge
+    website: "https://holdemforge.com"
+version: 1.0.0
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/HoldemForge/holdem-core"
+url: "https://www.npmjs.com/package/holdem-core"
+abstract: >-
+  Zero-dependency poker toolkit: card parsing, unbiased shuffling, 5-7 card hand
+  evaluation, hand ranges, exact equity and side-pot settlement, for Texas Hold'em,
+  Short Deck (6+ Hold'em) and Omaha. Every seven-card hand is verified exhaustively.
+keywords:
+  - poker
+  - texas-holdem
+  - hand-evaluator
+  - equity
+  - short-deck
+  - omaha
