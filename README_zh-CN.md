@@ -10,6 +10,10 @@
 ![types](https://img.shields.io/badge/types-included-blue.svg)
 ![node](https://img.shields.io/node/v/holdem-core.svg)
 ![evaluator size](https://img.shields.io/badge/evaluator-3.4_KB-brightgreen.svg)
+[![docs](https://img.shields.io/badge/docs-API_reference-blue.svg)](https://holdemforge.github.io/holdem-core/api/)
+[![playground](https://img.shields.io/badge/playground-try_it-orange.svg)](https://holdemforge.github.io/holdem-core/)
+
+**在线试用和接口文档**：在 [holdem-core 在线试用](https://holdemforge.github.io/holdem-core/zh/)里，直接在浏览器中比牌、算胜率、结算边池；每个函数的说明见[接口文档（英文）](https://holdemforge.github.io/holdem-core/api/)。
 
 <a href="https://holdemforge.com/zh/poker-odds-calculator/"><img src="docs/odds-calculator.gif" alt="基于 holdem-core 的胜率计算器：翻牌前 AA 对 KK，翻牌发出一张 K 后胜率反转" width="720"></a>
 

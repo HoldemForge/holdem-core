@@ -70,7 +70,8 @@
     "verify:omaha": "tsx scripts/verify-omaha.ts",
     "bench": "tsx scripts/bench.ts",
     "bench:compare": "npm run build && node scripts/bench-compare.mjs",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "site": "npm run build && typedoc && node scripts/build-site.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -79,6 +80,7 @@
     "pokersolver": "2.1.4",
     "tsup": "^8.5.0",
     "tsx": "^4.20.0",
+    "typedoc": "^0.28.20",
     "typescript": "~5.9.3",
     "vitest": "^3.2.4"
   }

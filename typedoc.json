@@ -1,0 +1,29 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/index.ts"
+  ],
+  "out": "site-dist/api",
+  "name": "holdem-core",
+  "readme": "none",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "includeVersion": true,
+  "githubPages": false,
+  "hostedBaseUrl": "https://holdemforge.github.io/holdem-core/api/",
+  "titleLink": "https://holdemforge.github.io/holdem-core/",
+  "navigationLinks": {
+    "Playground": "https://holdemforge.github.io/holdem-core/",
+    "GitHub": "https://github.com/HoldemForge/holdem-core",
+    "npm": "https://www.npmjs.com/package/holdem-core"
+  },
+  "sourceLinkTemplate": "https://github.com/HoldemForge/holdem-core/blob/v{gitRevision}/{path}#L{line}",
+  "gitRevision": "1.0.0",
+  "sort": [
+    "source-order"
+  ],
+  "visibilityFilters": {},
+  "searchInComments": true,
+  "treatWarningsAsErrors": false,
+  "hideGenerator": true
+}

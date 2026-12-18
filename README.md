@@ -10,6 +10,10 @@ Card parsing, unbiased shuffling, 5–7 card hand evaluation, hand ranges, exact
 ![types](https://img.shields.io/badge/types-included-blue.svg)
 ![node](https://img.shields.io/node/v/holdem-core.svg)
 ![evaluator size](https://img.shields.io/badge/evaluator-3.4_KB-brightgreen.svg)
+[![docs](https://img.shields.io/badge/docs-API_reference-blue.svg)](https://holdemforge.github.io/holdem-core/api/)
+[![playground](https://img.shields.io/badge/playground-try_it-orange.svg)](https://holdemforge.github.io/holdem-core/)
+
+**Playground and API docs:** try every part of the library in your browser at the [holdem-core playground](https://holdemforge.github.io/holdem-core/): evaluate hands, calculate equity and settle side pots. Every function is described in the [API reference](https://holdemforge.github.io/holdem-core/api/).
 
 <a href="https://holdemforge.com/poker-odds-calculator/"><img src="https://raw.githubusercontent.com/HoldemForge/holdem-core/main/docs/odds-calculator.gif" alt="Odds calculator built on holdem-core: aces against kings before the flop, then a king on the flop" width="720"></a>
 
